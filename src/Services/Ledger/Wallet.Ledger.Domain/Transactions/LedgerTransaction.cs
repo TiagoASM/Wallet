@@ -25,6 +25,13 @@ public sealed class LedgerTransaction : AggregateRoot<LedgerTransactionId>
         _postings = postings;
     }
 
+    // Used by EF Core when loading a transaction from the database; it then fills every property itself.
+    private LedgerTransaction()
+        : base(default)
+    {
+        _postings = [];
+    }
+
     public LedgerTransactionType Type { get; }
 
     /// <summary>The operation that caused the transaction, e.g. a transfer id. Null for deposits.</summary>

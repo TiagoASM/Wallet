@@ -14,6 +14,13 @@ public sealed class Posting : Entity<Guid>
         Amount = amount;
     }
 
+    // Used by EF Core when loading a posting from the database; it then fills every property itself.
+    private Posting()
+        : base(Guid.Empty)
+    {
+        Amount = null!;
+    }
+
     public AccountId AccountId { get; }
 
     public PostingDirection Direction { get; }

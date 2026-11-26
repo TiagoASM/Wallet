@@ -137,6 +137,82 @@ namespace Wallet.Ledger.Infrastructure.Persistence.Migrations
                     b.ToTable("HOLDS", "LEDGER");
                 });
 
+            modelBuilder.Entity("Wallet.Ledger.Domain.Transactions.LedgerTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("OCCURRED_AT");
+
+                    b.Property<Guid?>("Reference")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("REFERENCE");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("TYPE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Reference")
+                        .HasDatabaseName("IX_TRANSACTIONS_REFERENCE");
+
+                    b.ToTable("TRANSACTIONS", "LEDGER");
+                });
+
+            modelBuilder.Entity("Wallet.Ledger.Domain.Transactions.Posting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ACCOUNT_ID");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(10)")
+                        .HasColumnName("DIRECTION");
+
+                    b.Property<Guid>("TransactionId")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("TRANSACTION_ID");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "Wallet.Ledger.Domain.Transactions.Posting.Amount#Money", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<decimal>("Amount")
+                                .HasColumnType("NUMBER(19,4)")
+                                .HasColumnName("AMOUNT");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(3)
+                                .IsUnicode(false)
+                                .HasColumnType("VARCHAR2(3)")
+                                .HasColumnName("CURRENCY");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("IX_POSTINGS_ACCOUNT_ID");
+
+                    b.HasIndex("TransactionId");
+
+                    b.ToTable("POSTINGS", "LEDGER");
+                });
+
             modelBuilder.Entity("Wallet.Ledger.Domain.Accounts.Hold", b =>
                 {
                     b.HasOne("Wallet.Ledger.Domain.Accounts.Account", null)
@@ -146,9 +222,29 @@ namespace Wallet.Ledger.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Wallet.Ledger.Domain.Transactions.Posting", b =>
+                {
+                    b.HasOne("Wallet.Ledger.Domain.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Wallet.Ledger.Domain.Transactions.LedgerTransaction", null)
+                        .WithMany("Postings")
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Wallet.Ledger.Domain.Accounts.Account", b =>
                 {
                     b.Navigation("Holds");
+                });
+
+            modelBuilder.Entity("Wallet.Ledger.Domain.Transactions.LedgerTransaction", b =>
+                {
+                    b.Navigation("Postings");
                 });
 #pragma warning restore 612, 618
         }

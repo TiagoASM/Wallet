@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Wallet.Ledger.Domain.Accounts;
+using Wallet.Ledger.Domain.Transactions;
 
 namespace Wallet.Ledger.Infrastructure.Persistence;
 
@@ -10,6 +11,8 @@ public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) :
     internal const string AccountVersionProperty = "Version";
 
     public DbSet<Account> Accounts => Set<Account>();
+
+    public DbSet<LedgerTransaction> Transactions => Set<LedgerTransaction>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
