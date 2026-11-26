@@ -19,13 +19,30 @@ public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) :
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         IncrementVersionOfChangedAccounts();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
+
+        try
+        {
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
     }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         IncrementVersionOfChangedAccounts();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            // Application code must not depend on EF Core, so it gets its own exception type.
+            throw new ConcurrencyConflictException(exception);
+        }
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

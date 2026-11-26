@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<LedgerDbContext>());
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IAccountQueries, AccountQueries>();
+        services.AddScoped<ILedgerTransactionRepository, LedgerTransactionRepository>();
 
         return services;
     }
