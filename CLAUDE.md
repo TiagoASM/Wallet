@@ -116,7 +116,7 @@ Every service also exposes `/health` and `/alive` through ServiceDefaults. There
 ```
 Wallet.slnx
 CLAUDE.md
-db/setup/                         # SQL scripts run when the Oracle container is created
+db/startup/                       # idempotent SQL scripts run on every Oracle container start
 src/
   Wallet.AppHost/                 # Aspire orchestration
   Wallet.ServiceDefaults/         # OpenTelemetry, health checks, resilience
@@ -264,7 +264,7 @@ npx ng test --watch=false
 dotnet ef migrations add <Name> --project src\Services\Ledger\Wallet.Ledger.Infrastructure --startup-project src\Services\Ledger\Wallet.Ledger.Api
 ```
 
-The Oracle password is stored in the AppHost user-secrets (`Parameters:oracle-password`). Manual connection: `localhost:1521`, service `FREEPDB1`, user `system`.
+The Oracle password (`Parameters:oracle-password`) is generated on the first run and stored by the Aspire CLI in `%USERPROFILE%\.aspire\secrets\<AppHost UserSecretsId>\Development.json` (not in `dotnet user-secrets`); it is also visible in the dashboard. Manual connection: `localhost:1521`, service `FREEPDB1`, user `system`.
 
 ---
 
@@ -273,7 +273,8 @@ The Oracle password is stored in the AppHost user-secrets (`Parameters:oracle-pa
 Already in place:
 - `Wallet.slnx` solution with `Wallet.AppHost`, `Wallet.ServiceDefaults`, `Wallet.Ledger.Api`, `Wallet.Payments.Api` (APIs are still the default template).
 - Angular 22 app in `src/Web/wallet-web` (zoneless, standalone, OnPush, Vitest, `wl` prefix) with the section 5.2 folder skeleton and the theme tokens file. The AppHost starts it as `wallet-web` on port 4200 (`Aspire.Hosting.JavaScript`).
-- `db/setup/` exists but is empty. Not yet created: `Wallet.Fraud.*`, `Wallet.Contracts`, Oracle/Redis/Kafka resources in the AppHost.
+- AppHost runs Oracle Free (`oracle`, host port 1521, persistent container + `wallet-oracle-data` volume) with database resource `wallet-db` → `FREEPDB1`. `db/startup/01_schemas.sql` runs on every container start (the Oracle Free image ships a pre-built database, so creation-time setup scripts never run): it creates the schema-only accounts (`NO AUTHENTICATION`) `LEDGER`, `PAYMENTS`, `CARDS`, `FRAUD` with `CREATE USER IF NOT EXISTS`, and, for local dev only, disables the failed-login limit so the Aspire health check cannot lock `SYSTEM` (ORA-28000) while the database boots. Every statement in that folder must be idempotent.
+- Not yet created: `Wallet.Fraud.*`, `Wallet.Contracts`, Redis/Kafka resources in the AppHost.
 
 Next steps, in order:
 1. Reorganize into the structure in section 3.3 (BuildingBlocks, 4 layers per service) and add `Directory.Build.props`, `Directory.Packages.props` and architecture tests.
