@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Wallet.Ledger.Domain.Accounts;
 
 namespace Wallet.Ledger.Infrastructure.Persistence;
 
@@ -6,9 +7,41 @@ public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) :
 {
     public const string Schema = "LEDGER";
 
+    internal const string AccountVersionProperty = "Version";
+
+    public DbSet<Account> Accounts => Set<Account>();
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        IncrementVersionOfChangedAccounts();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        IncrementVersionOfChangedAccounts();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(LedgerDbContext).Assembly);
+    }
+
+    // Holds live in their own table, so placing a hold would not touch the ACCOUNTS row on its own.
+    // Bumping VERSION makes two concurrent operations on the same account conflict instead of both
+    // passing the available-balance check.
+    private void IncrementVersionOfChangedAccounts()
+    {
+        var changedAccounts = ChangeTracker.Entries<Account>()
+            .Where(entry => entry.State == EntityState.Modified
+                || entry.Entity.Holds.Any(hold => Entry(hold).State is EntityState.Added or EntityState.Modified));
+
+        foreach (var account in changedAccounts.ToList())
+        {
+            var version = account.Property<long>(AccountVersionProperty);
+            version.CurrentValue = version.OriginalValue + 1;
+        }
     }
 }

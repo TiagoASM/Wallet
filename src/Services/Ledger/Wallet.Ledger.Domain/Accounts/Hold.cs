@@ -14,6 +14,13 @@ public sealed class Hold : Entity<Guid>
         Status = HoldStatus.Active;
     }
 
+    // Used by EF Core when loading a hold from the database; it then fills every property itself.
+    private Hold()
+        : base(Guid.Empty)
+    {
+        Amount = null!;
+    }
+
     /// <summary>The operation the hold belongs to, e.g. a transfer id.</summary>
     public Guid Reference { get; }
 

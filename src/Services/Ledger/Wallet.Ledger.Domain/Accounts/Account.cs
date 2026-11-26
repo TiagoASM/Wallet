@@ -17,6 +17,14 @@ public sealed class Account : AggregateRoot<AccountId>
         Balance = Money.Zero(currency);
     }
 
+    // Used by EF Core when loading an account from the database; it then fills every property itself.
+    private Account()
+        : base(default)
+    {
+        Currency = null!;
+        Balance = null!;
+    }
+
     public AccountType Type { get; }
 
     /// <summary>The user (Keycloak subject) who owns the account; null for internal accounts.</summary>
