@@ -1,0 +1,33 @@
+// Single source of design tokens. Components use these custom properties, never raw values.
+:root {
+  color-scheme: light;
+
+  --wl-color-bg: #f6f7f9;
+  --wl-color-surface: #ffffff;
+  --wl-color-border: #e2e5ea;
+  --wl-color-text: #1b1f24;
+  --wl-color-text-muted: #5b6573;
+  --wl-color-primary: #2f5bea;
+  --wl-color-primary-contrast: #ffffff;
+  --wl-color-success: #1f8a4c;
+  --wl-color-warning: #b26b00;
+  --wl-color-danger: #c62828;
+
+  --wl-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --wl-font-family-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --wl-font-size-sm: 0.875rem;
+  --wl-font-size-md: 1rem;
+  --wl-font-size-lg: 1.25rem;
+  --wl-font-size-xl: 1.75rem;
+
+  --wl-space-1: 0.25rem;
+  --wl-space-2: 0.5rem;
+  --wl-space-3: 0.75rem;
+  --wl-space-4: 1rem;
+  --wl-space-6: 1.5rem;
+  --wl-space-8: 2rem;
+
+  --wl-radius-sm: 4px;
+  --wl-radius-md: 8px;
+  --wl-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
+}

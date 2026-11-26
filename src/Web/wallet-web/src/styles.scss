@@ -1,0 +1,15 @@
+@use 'styles/theme';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--wl-font-family);
+  font-size: var(--wl-font-size-md);
+  color: var(--wl-color-text);
+  background: var(--wl-color-bg);
+}

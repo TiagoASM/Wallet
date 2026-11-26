@@ -237,7 +237,7 @@ Each feature has lazy-loaded routes, one or more **container** components (fetch
 - Presentational components communicate only through `input()` / `output()` / `model()`. No data service injection.
 - Forms with **Signal Forms**. Reusable validators in `shared/utils/validators`.
 - HTTP reads with `httpResource` / `resource`; errors are handled in the global interceptor and shown via toast. Components do not repeat HTTP `try/catch`.
-- Styling with design tokens (CSS custom properties) defined in a single theme file. No hardcoded colors or spacing in components.
+- Styling with design tokens (CSS custom properties, `--wl-*`) defined in a single theme file: `src/styles/_theme.scss`. No hardcoded colors or spacing in components.
 - Monetary values are always displayed through `money-display` / the `money` pipe, never formatted by hand.
 - File names and selectors in kebab-case; selector prefix `wl-`.
 - Every `shared/ui` component has a unit test (Vitest).
@@ -254,11 +254,11 @@ aspire run
 dotnet build
 dotnet test
 
-:: Frontend on its own
+:: Frontend on its own (Node >= 24.15; use npx so the project's Angular CLI is used, not a global one)
 cd src\Web\wallet-web
 npm install
-ng serve
-ng test
+npx ng serve
+npx ng test --watch=false
 
 :: New migration (Ledger example)
 dotnet ef migrations add <Name> --project src\Services\Ledger\Wallet.Ledger.Infrastructure --startup-project src\Services\Ledger\Wallet.Ledger.Api
@@ -271,9 +271,9 @@ The Oracle password is stored in the AppHost user-secrets (`Parameters:oracle-pa
 ## 7. Current status
 
 Already in place:
-- `Wallet.slnx` solution with `Wallet.AppHost`, `Wallet.ServiceDefaults`, `Wallet.Ledger.Api`, `Wallet.Payments.Api`, `Wallet.Fraud.Api`, `Wallet.Contracts`.
-- AppHost with Oracle (persistent volume, `db/setup/01_schemas.sql` script creating the `LEDGER`, `PAYMENTS` and `CARDS` schemas), Redis and Kafka.
-- Fraud with rules, `FraudEngine` and `FraudConsumer` in a flat structure (does not yet follow the 4 layers).
+- `Wallet.slnx` solution with `Wallet.AppHost`, `Wallet.ServiceDefaults`, `Wallet.Ledger.Api`, `Wallet.Payments.Api` (APIs are still the default template).
+- Angular 22 app in `src/Web/wallet-web` (zoneless, standalone, OnPush, Vitest, `wl` prefix) with the section 5.2 folder skeleton and the theme tokens file. The AppHost starts it as `wallet-web` on port 4200 (`Aspire.Hosting.JavaScript`).
+- `db/setup/` exists but is empty. Not yet created: `Wallet.Fraud.*`, `Wallet.Contracts`, Oracle/Redis/Kafka resources in the AppHost.
 
 Next steps, in order:
 1. Reorganize into the structure in section 3.3 (BuildingBlocks, 4 layers per service) and add `Directory.Build.props`, `Directory.Packages.props` and architecture tests.
