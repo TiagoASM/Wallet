@@ -262,8 +262,12 @@ npm install
 npx ng serve
 npx ng test --watch=false
 
-:: New migration (Ledger example)
-dotnet ef migrations add <Name> --project src\Services\Ledger\Wallet.Ledger.Infrastructure --startup-project src\Services\Ledger\Wallet.Ledger.Api
+:: dotnet-ef is a local tool (dotnet-tools.json): run once after cloning
+dotnet tool restore
+
+:: New migration (Ledger example). The Infrastructure project is also the startup project: its
+:: IDesignTimeDbContextFactory builds the DbContext, so the API (often locked by aspire run) is not involved.
+dotnet ef migrations add <Name> --project src\Services\Ledger\Wallet.Ledger.Infrastructure --startup-project src\Services\Ledger\Wallet.Ledger.Infrastructure --output-dir Persistence\Migrations
 ```
 
 The Oracle password (`Parameters:oracle-password`) is generated on the first run and stored by the Aspire CLI in `%USERPROFILE%\.aspire\secrets\<AppHost UserSecretsId>\Development.json` (not in `dotnet user-secrets`); it is also visible in the dashboard. Manual connection: `localhost:1521`, service `FREEPDB1`, user `system`.
@@ -278,7 +282,8 @@ Already in place:
 - Each Infrastructure has a `<Service>DbContext` (`HasDefaultSchema`, migrations history table in its own schema) registered with the Oracle provider; each Api calls `AddServiceDefaults`/`MapDefaultEndpoints` and gets the `wallet-db` connection string. AppHost runs `ledger-api` and `payments-api`, waiting for `wallet-db`.
 - AppHost runs Kafka (`kafka`, host port 9092, `wallet-kafka-data` volume) with Kafka UI on http://localhost:8085, and Redis (`redis`, host port 6379 with TLS on (clients need TLS, self-signed dev certificate), `wallet-redis-data` volume, generated `redis-password` parameter). All infrastructure containers use a persistent lifetime.
 - SharedKernel `Money` (decimal, max 4 decimal places, arithmetic only within one currency) and `Currency` (ISO 4217).
-- Ledger domain: `Account` aggregate (type, owner, currency, materialized `Balance`, holds, `AvailableBalance`; only `Clearing` may go negative) and `LedgerTransaction` aggregate (immutable balanced postings) with `Deposit` and `Settle`; domain events `AccountOpened`, `FundsReserved`, `HoldReleased`, `FundsDeposited`, `TransferSettled`. Unit tests in `Wallet.Ledger.UnitTests`. Not persisted yet.
+- Ledger domain: `Account` aggregate (type, owner, currency, materialized `Balance`, holds, `AvailableBalance`; only `Clearing` may go negative) and `LedgerTransaction` aggregate (immutable balanced postings) with `Deposit` and `Settle`; domain events `AccountOpened`, `FundsReserved`, `HoldReleased`, `FundsDeposited`, `TransferSettled`. Unit tests in `Wallet.Ledger.UnitTests`.
+- Ledger persistence (in progress): `ACCOUNTS` and `HOLDS` mapped (`Persistence/Configurations`), optimistic concurrency `VERSION` on accounts, migration `InitialLedger` applied manually with `dotnet ef database update --connection ...`. Ledger transactions/postings are not mapped yet; `Wallet.MigrationService` does not exist yet.
 - Tests: `Wallet.ArchitectureTests` (layer rules + no cross-service references, per service in `ServiceLayers.Services`) and `Wallet.SharedKernel.UnitTests`.
 - Angular 22 app in `src/Web/wallet-web` (zoneless, standalone, OnPush, Vitest, `wl` prefix) with the section 5.2 folder skeleton and the theme tokens file. The AppHost starts it as `wallet-web` on port 4200 (`Aspire.Hosting.JavaScript`).
 - AppHost runs Oracle Free (`oracle`, host port 1521, persistent container + `wallet-oracle-data` volume, `db/` copied in with `WithInitFiles`) with database resource `wallet-db` → `FREEPDB1`. `db/startup/01_schemas.sql` runs on every container start (the Oracle Free image ships a pre-built database, so creation-time setup scripts never run): it creates the schema-only accounts (`NO AUTHENTICATION`) `LEDGER`, `PAYMENTS`, `CARDS`, `FRAUD` with `CREATE USER IF NOT EXISTS`, and, for local dev only, disables the failed-login limit so the Aspire health check cannot lock `SYSTEM` (ORA-28000) while the database boots. Every statement in that folder must be idempotent.
