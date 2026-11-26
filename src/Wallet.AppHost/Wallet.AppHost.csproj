@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Wallet.MigrationService/Wallet.MigrationService.csproj" />
     <ProjectReference Include="../Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj" />
     <ProjectReference Include="../Services/Payments/Wallet.Payments.Api/Wallet.Payments.Api.csproj" />
   </ItemGroup>

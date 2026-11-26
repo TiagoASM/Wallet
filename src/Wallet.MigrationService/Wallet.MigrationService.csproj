@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <ItemGroup>
+    <ProjectReference Include="../Wallet.ServiceDefaults/Wallet.ServiceDefaults.csproj" />
+    <ProjectReference Include="../Services/Ledger/Wallet.Ledger.Infrastructure/Wallet.Ledger.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

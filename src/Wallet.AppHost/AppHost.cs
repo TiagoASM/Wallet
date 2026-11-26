@@ -13,6 +13,11 @@ var oracle = builder.AddOracle("oracle", oraclePassword, port: 1521)
 
 var walletDatabase = oracle.AddDatabase("wallet-db", "FREEPDB1");
 
+// Applies migrations and seeds required data, then exits. The APIs wait for it to finish successfully.
+var migrations = builder.AddDotnetProject("migrations", "../Wallet.MigrationService/Wallet.MigrationService.csproj")
+    .WithReference(walletDatabase)
+    .WaitFor(walletDatabase);
+
 // Event bus between services. Kafka UI (fixed port 8085) shows topics and messages while developing.
 builder.AddKafka("kafka", port: 9092)
     .WithLifetime(ContainerLifetime.Persistent)
@@ -28,11 +33,11 @@ builder.AddRedis("redis", port: 6379)
 
 builder.AddDotnetProject("ledger-api", "../Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj")
     .WithReference(walletDatabase)
-    .WaitFor(walletDatabase);
+    .WaitForCompletion(migrations);
 
 builder.AddDotnetProject("payments-api", "../Services/Payments/Wallet.Payments.Api/Wallet.Payments.Api.csproj")
     .WithReference(walletDatabase)
-    .WaitFor(walletDatabase);
+    .WaitForCompletion(migrations);
 
 // ng serve does not read a PORT variable, so the dev server keeps its fixed port.
 builder.AddJavaScriptApp("wallet-web", "../Web/wallet-web", "start")

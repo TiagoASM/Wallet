@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Wallet.AppHost/Wallet.AppHost.csproj" />
+    <Project Path="src/Wallet.MigrationService/Wallet.MigrationService.csproj" />
     <Project Path="src/Wallet.ServiceDefaults/Wallet.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/src/BuildingBlocks/">
