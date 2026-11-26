@@ -13,6 +13,19 @@ var oracle = builder.AddOracle("oracle", oraclePassword, port: 1521)
 
 var walletDatabase = oracle.AddDatabase("wallet-db", "FREEPDB1");
 
+// Event bus between services. Kafka UI (fixed port 8085) shows topics and messages while developing.
+builder.AddKafka("kafka", port: 9092)
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithDataVolume("wallet-kafka-data")
+    .WithKafkaUI(kafkaUi => kafkaUi
+        .WithHostPort(8085)
+        .WithLifetime(ContainerLifetime.Persistent));
+
+// Fraud counters (velocity, daily limit, known beneficiaries). Password is generated like Oracle's.
+builder.AddRedis("redis", port: 6379)
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithDataVolume("wallet-redis-data");
+
 builder.AddDotnetProject("ledger-api", "../Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj")
     .WithReference(walletDatabase)
     .WaitFor(walletDatabase);
