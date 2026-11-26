@@ -31,7 +31,7 @@ builder.AddRedis("redis", port: 6379)
     .WithLifetime(ContainerLifetime.Persistent)
     .WithDataVolume("wallet-redis-data");
 
-builder.AddDotnetProject("ledger-api", "../Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj")
+var ledgerApi = builder.AddDotnetProject("ledger-api", "../Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj")
     .WithReference(walletDatabase)
     .WaitForCompletion(migrations);
 
@@ -40,7 +40,9 @@ builder.AddDotnetProject("payments-api", "../Services/Payments/Wallet.Payments.A
     .WaitForCompletion(migrations);
 
 // ng serve does not read a PORT variable, so the dev server keeps its fixed port.
+// The Angular dev server proxies /api/ledger to the Ledger API (proxy.conf.mjs); WithReference passes its address.
 builder.AddJavaScriptApp("wallet-web", "../Web/wallet-web", "start")
+    .WithReference(ledgerApi)
     .WithHttpEndpoint(port: 4200, isProxied: false)
     .WithExternalHttpEndpoints();
 

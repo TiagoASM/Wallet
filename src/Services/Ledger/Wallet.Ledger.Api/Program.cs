@@ -8,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 
 builder.Services.AddOpenApi();
+builder.Services.AddApiJson();
 builder.Services.AddProblemDetails();
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 builder.Services.AddSingleton(TimeProvider.System);
