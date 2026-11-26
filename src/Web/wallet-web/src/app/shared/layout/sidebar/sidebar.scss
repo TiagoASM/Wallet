@@ -1,0 +1,34 @@
+.sidebar {
+  height: 100%;
+  padding: var(--wl-space-4) var(--wl-space-3);
+  background: var(--wl-color-surface);
+  border-right: 1px solid var(--wl-color-border);
+}
+
+.sidebar__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wl-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar__link {
+  display: block;
+  padding: var(--wl-space-2) var(--wl-space-3);
+  border-radius: var(--wl-radius-md);
+  color: var(--wl-color-text-muted);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--wl-color-bg);
+    color: var(--wl-color-text);
+  }
+}
+
+.sidebar__link--active {
+  background: var(--wl-color-bg);
+  color: var(--wl-color-primary);
+  font-weight: 600;
+}

@@ -1,0 +1,24 @@
+.shell {
+  display: grid;
+  grid-template-areas:
+    'topbar topbar'
+    'sidebar content';
+  grid-template-columns: var(--wl-sidebar-width) 1fr;
+  grid-template-rows: var(--wl-topbar-height) 1fr;
+  min-height: 100vh;
+}
+
+.shell__topbar {
+  grid-area: topbar;
+}
+
+.shell__sidebar {
+  grid-area: sidebar;
+}
+
+.shell__content {
+  grid-area: content;
+  width: 100%;
+  max-width: var(--wl-content-max-width);
+  padding: var(--wl-space-6);
+}

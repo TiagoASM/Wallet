@@ -1,0 +1,21 @@
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--wl-topbar-height);
+  padding: 0 var(--wl-space-6);
+  background: var(--wl-color-surface);
+  border-bottom: 1px solid var(--wl-color-border);
+}
+
+.topbar__brand {
+  font-size: var(--wl-font-size-lg);
+  font-weight: 700;
+  color: var(--wl-color-primary);
+}
+
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--wl-space-3);
+}

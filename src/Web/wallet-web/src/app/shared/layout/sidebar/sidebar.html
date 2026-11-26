@@ -1,0 +1,11 @@
+<nav class="sidebar" aria-label="Main">
+  <ul class="sidebar__list">
+    @for (item of items(); track item.path) {
+      <li>
+        <a class="sidebar__link" [routerLink]="item.path" routerLinkActive="sidebar__link--active" ariaCurrentWhenActive="page">
+          {{ item.label }}
+        </a>
+      </li>
+    }
+  </ul>
+</nav>
