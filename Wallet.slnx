@@ -27,6 +27,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Wallet.ArchitectureTests/Wallet.ArchitectureTests.csproj" />
+    <Project Path="tests/Wallet.Ledger.UnitTests/Wallet.Ledger.UnitTests.csproj" />
     <Project Path="tests/Wallet.SharedKernel.UnitTests/Wallet.SharedKernel.UnitTests.csproj" />
   </Folder>
 </Solution>
