@@ -282,14 +282,14 @@ Already in place:
 - AppHost runs Oracle Free (`oracle`, host port 1521, persistent container + `wallet-oracle-data` volume, `db/` copied in with `WithInitFiles`) with database resource `wallet-db` → `FREEPDB1`. `db/startup/01_schemas.sql` runs on every container start (the Oracle Free image ships a pre-built database, so creation-time setup scripts never run): it creates the schema-only accounts (`NO AUTHENTICATION`) `LEDGER`, `PAYMENTS`, `CARDS`, `FRAUD` with `CREATE USER IF NOT EXISTS`, and, for local dev only, disables the failed-login limit so the Aspire health check cannot lock `SYSTEM` (ORA-28000) while the database boots. Every statement in that folder must be idempotent.
 - Not yet created: `Wallet.Messaging`, `Wallet.Web`, `Wallet.Contracts` (added with their first use), `Wallet.MigrationService`, `Wallet.Fraud.*`, Cards, Notifications. No service references Kafka or Redis yet: add `WithReference`/`WaitFor` together with the first producer, consumer or Redis client. When a service is added, add it to `ServiceLayers.Services` in the architecture tests.
 
-Next steps, in order:
-1. Reorganize into the structure in section 3.3 (BuildingBlocks, 4 layers per service) and add `Directory.Build.props`, `Directory.Packages.props` and architecture tests.
-2. Event envelope with `EventId` in `Wallet.Contracts`; move Fraud into the layers and add the inbox.
-3. Ledger: double-entry model, clearing account seed, holds, migrations, account and balance endpoints, dev deposits.
-4. Payments: transfers with idempotency, outbox and the full saga.
-5. Notifications + Angular (shell, `shared/ui`, accounts and transfers features) with SignalR.
-6. Keycloak + Gateway.
-7. Cards + merchant simulator.
+Next steps, in order. Work in vertical slices: each backend feature is followed by its screen, so the API types can be generated from the real OpenAPI and every slice works end to end.
+1. Ledger backend: `Money`, accounts, double-entry postings, holds, dev deposits (domain + unit tests), then EF mapping, migrations (`Wallet.MigrationService`), clearing account seed, account/balance/deposit endpoints (`Wallet.Web`).
+2. Angular: shell, first `shared/ui` components, OpenAPI client generation, accounts feature (list, balance, dev deposit).
+3. Payments backend: transfers with idempotency, outbox/inbox (`Wallet.Messaging`, `Wallet.Contracts` with the event envelope) and the full saga, with a first Fraud service (rules engine, 4 layers).
+4. Angular: transfers feature (send, status, history).
+5. Notifications (SignalR + Mailpit) and live alerts in Angular.
+6. Keycloak + Gateway, and login in Angular.
+7. Cards + merchant simulator, with their screens.
 8. Fraud review back office, observability, load tests (k6) and chaos testing.
 
 ---
@@ -303,3 +303,4 @@ Next steps, in order:
 - Never put secrets, connection strings or passwords in versioned files.
 - When creating new projects, topics, events or conventions, update this file in the same change.
 - Small commits, in English, using Conventional Commits (`feat(ledger): add hold creation`).
+- One short-lived branch per piece of work that can be finished and merged in a day or two, named `<type>/<scope>-<topic>` with the Conventional Commit types (`feat/ledger-domain`, `feat/web-accounts`, `chore/solution-structure`). Never work directly on `main`; merge into `main` (fast-forward) only when build and tests are green.
