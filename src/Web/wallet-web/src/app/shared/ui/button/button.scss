@@ -1,0 +1,40 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wl-space-2);
+  padding: var(--wl-space-2) var(--wl-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--wl-radius-md);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:host(:disabled),
+:host([aria-disabled='true']) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+:host(:focus-visible) {
+  outline: 2px solid var(--wl-color-primary);
+  outline-offset: 2px;
+}
+
+:host(.wl-button--primary) {
+  background: var(--wl-color-primary);
+  color: var(--wl-color-primary-contrast);
+}
+
+:host(.wl-button--secondary) {
+  background: var(--wl-color-surface);
+  border-color: var(--wl-color-border);
+  color: var(--wl-color-text);
+}
+
+:host(.wl-button--ghost) {
+  background: transparent;
+  color: var(--wl-color-primary);
+}

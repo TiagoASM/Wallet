@@ -1,0 +1,21 @@
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wl-space-2);
+  padding: var(--wl-space-8) var(--wl-space-4);
+  border: 1px dashed var(--wl-color-border);
+  border-radius: var(--wl-radius-md);
+  text-align: center;
+}
+
+.empty-state__title {
+  margin: 0;
+  font-size: var(--wl-font-size-lg);
+  font-weight: 600;
+}
+
+.empty-state__message {
+  margin: 0 0 var(--wl-space-2);
+  color: var(--wl-color-text-muted);
+}

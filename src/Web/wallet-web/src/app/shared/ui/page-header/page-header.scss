@@ -1,0 +1,22 @@
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--wl-space-4);
+  margin-bottom: var(--wl-space-6);
+}
+
+.page-header__title {
+  margin: 0;
+  font-size: var(--wl-font-size-xl);
+}
+
+.page-header__subtitle {
+  margin: var(--wl-space-1) 0 0;
+  color: var(--wl-color-text-muted);
+}
+
+.page-header__actions {
+  display: flex;
+  gap: var(--wl-space-2);
+}

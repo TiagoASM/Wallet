@@ -1,0 +1,18 @@
+:host {
+  display: block;
+}
+
+.card {
+  padding: var(--wl-space-4);
+  background: var(--wl-color-surface);
+  border: 1px solid var(--wl-color-border);
+  border-radius: var(--wl-radius-md);
+  box-shadow: var(--wl-shadow-sm);
+}
+
+.card__title {
+  margin: 0 0 var(--wl-space-3);
+  font-size: var(--wl-font-size-md);
+  font-weight: 600;
+  color: var(--wl-color-text-muted);
+}

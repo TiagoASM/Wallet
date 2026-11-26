@@ -1,0 +1,21 @@
+.money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.money--sm {
+  font-size: var(--wl-font-size-sm);
+}
+
+.money--md {
+  font-size: var(--wl-font-size-md);
+}
+
+.money--lg {
+  font-size: var(--wl-font-size-xl);
+  font-weight: 700;
+}
+
+.money--negative {
+  color: var(--wl-color-danger);
+}
