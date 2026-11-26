@@ -17,7 +17,7 @@ internal sealed class OpenAccountEndpoint : IEndpoint
                 var result = await handler.Handle(new OpenAccountCommand(request?.Currency), cancellationToken);
 
                 return result.IsSuccess
-                    ? Results.Created($"/accounts/{result.Value}", new OpenAccountResponse(result.Value))
+                    ? Results.CreatedAtRoute("GetAccount", new { accountId = result.Value }, new OpenAccountResponse(result.Value))
                     : ApiResults.Problem(result);
             })
             .RequireUser()

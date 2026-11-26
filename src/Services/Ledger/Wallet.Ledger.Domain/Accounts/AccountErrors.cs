@@ -4,6 +4,9 @@ namespace Wallet.Ledger.Domain.Accounts;
 
 public static class AccountErrors
 {
+    public static readonly Error NotFound =
+        Error.NotFound("Account.NotFound", "The account does not exist.");
+
     public static readonly Error OwnerRequired =
         Error.Validation("Account.OwnerRequired", "Customer and merchant accounts must have an owner.");
 
