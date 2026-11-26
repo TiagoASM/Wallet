@@ -1,0 +1,30 @@
+.text-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wl-space-1);
+}
+
+.text-input--inline {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--wl-space-2);
+}
+
+.text-input__label {
+  font-size: var(--wl-font-size-sm);
+  color: var(--wl-color-text-muted);
+}
+
+.text-input__field {
+  padding: var(--wl-space-2) var(--wl-space-3);
+  border: 1px solid var(--wl-color-border);
+  border-radius: var(--wl-radius-sm);
+  font: inherit;
+  color: var(--wl-color-text);
+  background: var(--wl-color-surface);
+
+  &:focus {
+    outline: 2px solid var(--wl-color-primary);
+    outline-offset: -1px;
+  }
+}

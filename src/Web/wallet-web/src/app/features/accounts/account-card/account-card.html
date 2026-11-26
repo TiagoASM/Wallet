@@ -1,0 +1,18 @@
+@let current = account();
+<wl-card [title]="current.type + ' · ' + current.currency">
+  <p class="account-card__label">Available</p>
+  <wl-money-display class="account-card__available" [amount]="current.availableBalance" [currency]="current.currency" size="lg" />
+
+  <dl class="account-card__details">
+    <div>
+      <dt>Balance</dt>
+      <dd><wl-money-display [amount]="current.balance" [currency]="current.currency" size="sm" /></dd>
+    </div>
+    <div>
+      <dt>On hold</dt>
+      <dd><wl-money-display [amount]="current.heldAmount" [currency]="current.currency" size="sm" /></dd>
+    </div>
+  </dl>
+
+  <ng-content />
+</wl-card>

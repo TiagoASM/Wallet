@@ -1,11 +1,77 @@
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { AccountDto } from '../../../api/ledger';
+import { client as ledgerClient } from '../../../api/ledger/client.gen';
+import { devUserInterceptor } from '../../../core/auth/dev-user-interceptor';
 import { AccountsPage } from './accounts-page';
 
 describe('AccountsPage', () => {
-  it('shows the page header', async () => {
+  let backend: HttpTestingController;
+
+  const account: AccountDto = {
+    id: 'a1',
+    type: 'Customer',
+    currency: 'EUR',
+    balance: 500,
+    heldAmount: 0,
+    availableBalance: 500,
+    openedAt: '2026-11-26T19:00:00Z',
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([devUserInterceptor])), provideHttpClientTesting()],
+    });
+    ledgerClient.setConfig({ httpClient: TestBed.inject(HttpClient) });
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => backend.verify());
+
+  // whenStable() would wait for the pending HTTP request itself, so render with tick() and answer it first.
+  function render() {
     const fixture = TestBed.createComponent(AccountsPage);
+    TestBed.tick();
+    return fixture;
+  }
+
+  it('lists the accounts of the dev user', async () => {
+    const fixture = render();
+
+    const request = backend.expectOne('/api/ledger/accounts');
+    expect(request.request.headers.get('X-User-Id')).toBe('alice');
+    request.flush([account]);
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('wl-page-header h1')?.textContent).toBe('Accounts');
+    expect(fixture.nativeElement.querySelectorAll('wl-account-card').length).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('€500.00');
+  });
+
+  it('shows the empty state when there are no accounts', async () => {
+    const fixture = render();
+
+    backend.expectOne('/api/ledger/accounts').flush([]);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('wl-empty-state')?.textContent).toContain('No accounts yet');
+  });
+
+  it('opens an account and reloads the list', async () => {
+    const fixture = render();
+    backend.expectOne('/api/ledger/accounts').flush([]);
+    await fixture.whenStable();
+
+    (fixture.nativeElement.querySelector('wl-page-header button') as HTMLButtonElement).click();
+    await Promise.resolve();
+    backend.expectOne({ method: 'POST', url: '/api/ledger/accounts' }).flush({ id: 'a1' }, { status: 201, statusText: 'Created' });
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+
+    backend.expectOne({ method: 'GET', url: '/api/ledger/accounts' }).flush([account]);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelectorAll('wl-account-card').length).toBe(1);
   });
 });

@@ -1,3 +1,21 @@
-<wl-page-header title="Accounts" subtitle="Your wallets and their balances" />
+<wl-page-header title="Accounts" subtitle="Your wallets and their balances">
+  <button wlButton (click)="openAccount()" [disabled]="opening()">Open account</button>
+</wl-page-header>
 
-<wl-empty-state title="No accounts to show yet" message="Your accounts will appear here." />
+@if (accounts.error()) {
+  <wl-empty-state title="Could not load your accounts" message="Check that the Ledger API is running.">
+    <button wlButton variant="secondary" (click)="accounts.reload()">Try again</button>
+  </wl-empty-state>
+} @else if (accounts.hasValue() && accounts.value().length > 0) {
+  <div class="accounts-page__grid">
+    @for (account of accounts.value(); track account.id) {
+      <wl-account-card [account]="account" />
+    }
+  </div>
+} @else if (accounts.isLoading()) {
+  <wl-empty-state title="Loading your accounts…" />
+} @else {
+  <wl-empty-state title="No accounts yet" message="Open your first account to start.">
+    <button wlButton (click)="openAccount()" [disabled]="opening()">Open account</button>
+  </wl-empty-state>
+}

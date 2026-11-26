@@ -1,5 +1,8 @@
 <div class="shell">
-  <wl-topbar class="shell__topbar" appName="Wallet" />
+  <wl-topbar class="shell__topbar" appName="Wallet">
+    <!-- TEMPORARY until Keycloak: becomes the logged-in user menu. -->
+    <wl-dev-user-switcher />
+  </wl-topbar>
   <wl-sidebar class="shell__sidebar" [items]="navItems" />
   <main class="shell__content">
     <router-outlet />

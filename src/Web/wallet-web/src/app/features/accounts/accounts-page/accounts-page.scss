@@ -1,0 +1,5 @@
+.accounts-page__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--wl-space-4);
+}
