@@ -12,6 +12,7 @@ public class LayerDependencyTests
         "Oracle",
         "Confluent.Kafka",
         "StackExchange.Redis",
+        "Wallet.Web",
     ];
 
     [Theory]

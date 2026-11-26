@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../Wallet.ServiceDefaults/Wallet.ServiceDefaults.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/Wallet.Web/Wallet.Web.csproj" />
     <ProjectReference Include="../Wallet.Ledger.Infrastructure/Wallet.Ledger.Infrastructure.csproj" />
   </ItemGroup>
 

@@ -111,6 +111,8 @@ Each service only accesses **its own** schema. Services communicate **only throu
 
 Every service also exposes `/health` and `/alive` through ServiceDefaults. There are no login endpoints: authentication is handled entirely by Keycloak. Roles: `customer`, `merchant`, `fraud-analyst`.
 
+> **Temporary, for testing only (until roadmap step 6, Keycloak + Gateway):** the current user is read from an `X-User-Id` HTTP header (e.g. `X-User-Id: alice`). It is **not authentication**: anyone can send any value. Code must get the user only through the `ICurrentUser` abstraction, never by reading the header directly, so that switching to the Keycloak JWT (`sub` claim) only replaces the `ICurrentUser` implementation. Remove the header implementation when Keycloak is added.
+
 ### 3.3 Repository structure (target)
 
 ```
@@ -248,6 +250,8 @@ Each feature has lazy-loaded routes, one or more **container** components (fetch
 
 ## 6. Commands
 
+Endpoints are called manually with **Postman** (no Swagger/Scalar UI and no `.http` files). Add `X-User-Id` to requests until Keycloak is in place.
+
 ```cmd
 :: Start everything (containers + services + Angular + dashboard)
 aspire run
@@ -288,7 +292,8 @@ Already in place:
 - Tests: `Wallet.ArchitectureTests` (layer rules + no cross-service references, per service in `ServiceLayers.Services`) and `Wallet.SharedKernel.UnitTests`.
 - Angular 22 app in `src/Web/wallet-web` (zoneless, standalone, OnPush, Vitest, `wl` prefix) with the section 5.2 folder skeleton and the theme tokens file. The AppHost starts it as `wallet-web` on port 4200 (`Aspire.Hosting.JavaScript`).
 - AppHost runs Oracle Free (`oracle`, host port 1521, persistent container + `wallet-oracle-data` volume, `db/` copied in with `WithInitFiles`) with database resource `wallet-db` → `FREEPDB1`. `db/startup/01_schemas.sql` runs on every container start (the Oracle Free image ships a pre-built database, so creation-time setup scripts never run): it creates the schema-only accounts (`NO AUTHENTICATION`) `LEDGER`, `PAYMENTS`, `CARDS`, `FRAUD` with `CREATE USER IF NOT EXISTS`, and, for local dev only, disables the failed-login limit so the Aspire health check cannot lock `SYSTEM` (ORA-28000) while the database boots. Every statement in that folder must be idempotent.
-- Not yet created: `Wallet.Messaging`, `Wallet.Web`, `Wallet.Contracts` (added with their first use), `Wallet.Fraud.*`, Cards, Notifications. No service references Kafka or Redis yet: add `WithReference`/`WaitFor` together with the first producer, consumer or Redis client. When a service is added, add it to `ServiceLayers.Services` in the architecture tests.
+- `Wallet.Web`: `IEndpoint` + `AddEndpoints`/`MapEndpoints` (reflection), `ApiResults.Problem` (Error → ProblemDetails: Validation 400, NotFound 404, Conflict 409, Failure 500, `code` extension). Ledger.Api uses it with `AddProblemDetails` + `UseExceptionHandler`. Domain and Application must not reference it (architecture test).
+- Not yet created: `Wallet.Messaging`, `Wallet.Contracts` (added with their first use), `Wallet.Fraud.*`, Cards, Notifications. No service references Kafka or Redis yet: add `WithReference`/`WaitFor` together with the first producer, consumer or Redis client. When a service is added, add it to `ServiceLayers.Services` in the architecture tests.
 
 Next steps, in order. Work in vertical slices: each backend feature is followed by its screen, so the API types can be generated from the real OpenAPI and every slice works end to end.
 1. Ledger backend: `Money`, accounts, double-entry postings, holds, dev deposits (domain + unit tests), then EF mapping, migrations (`Wallet.MigrationService`), clearing account seed, account/balance/deposit endpoints (`Wallet.Web`).
