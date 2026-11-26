@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/Services/Ledger/Wallet.Ledger.Domain/Wallet.Ledger.Domain.csproj" />
+    <ProjectReference Include="../../src/Services/Ledger/Wallet.Ledger.Application/Wallet.Ledger.Application.csproj" />
   </ItemGroup>
 
 </Project>

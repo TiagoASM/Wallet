@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Wallet.Ledger.Application.Abstractions;
 using Wallet.Ledger.Domain.Accounts;
 using Wallet.Ledger.Domain.Transactions;
 
 namespace Wallet.Ledger.Infrastructure.Persistence;
 
-public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) : DbContext(options)
+// Domain events stay on the aggregates for now; the outbox (Wallet.Messaging) will turn them into messages on save.
+public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) : DbContext(options), IUnitOfWork
 {
     public const string Schema = "LEDGER";
 
