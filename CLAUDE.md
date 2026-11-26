@@ -1,0 +1,298 @@
+# CLAUDE.md — Wallet
+
+Digital wallet (personal portfolio project) with account-to-account transfers, merchant payments, virtual cards and real-time alerts. Every transaction goes through a fraud engine before it is settled.
+
+The goal is to demonstrate professional architecture: event-driven microservices, Clean Architecture, financial consistency and observability, all running locally at zero cost.
+
+---
+
+## 1. Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | .NET 10 (C#), ASP.NET Core Minimal APIs |
+| Local orchestration | Aspire (AppHost + ServiceDefaults + dashboard) |
+| Database | Oracle Database Free (container), EF Core with the Oracle provider |
+| Messaging | Kafka (container via Aspire), Confluent.Kafka client |
+| Cache / counters | Redis (StackExchange.Redis) |
+| Authentication | Keycloak (OIDC / JWT) |
+| API Gateway | YARP |
+| Real time | SignalR |
+| Email (dev) | Mailpit |
+| Frontend | Angular 22 (standalone, signals, Signal Forms) |
+| Testing | xUnit, Testcontainers, NetArchTest, Vitest (Angular), k6 (load) |
+
+Development environment: **Windows**, Docker Desktop with WSL2, cmd or PowerShell terminal. Example commands must work in both (avoid bash-only syntax).
+
+---
+
+## 2. Business logic
+
+### 2.1 Concepts
+
+- **Account:** a customer wallet, a merchant account or an internal system account (clearing, fees). Each account has a fixed currency (EUR by default).
+- **Ledger:** the source of truth for money. Every movement is a set of **double-entry postings** (debits = credits). Postings are **immutable**: never `UPDATE` or `DELETE` them. Corrections are new reversal postings.
+- **Balance:** derived from postings. A materialized projection may exist for fast reads, but it must always be rebuildable from the ledger.
+- **Hold:** a temporary block on funds while a transaction is under review. Available balance = ledger balance − active holds.
+- **Transfer:** a movement between two customer accounts.
+- **Merchant payment:** same as a transfer, but the destination is a merchant account (may include a fee).
+- **Virtual card:** linked to an account. A card authorization creates a merchant payment and follows the same saga.
+- **Deposit (dev only):** money enters the system from the internal clearing account (debit clearing, credit customer), so the ledger always stays balanced.
+- **Fraud decision:** `Approved`, `Review` or `Rejected`, with a score and reasons.
+
+### 2.2 Transfer flow (saga orchestrated by Payments)
+
+```
+Pending → FundsReserved → FraudApproved → Settled
+                       ↘ FraudReview  → (manual approval) → Settled
+                       ↘ FraudRejected → Released (hold released)
+Pending → Failed (e.g. insufficient funds when reserving)
+```
+
+1. `POST /transfers` with a mandatory `Idempotency-Key` header. Payments stores the `Transfer` as `Pending` and writes the event to the **outbox** in the same transaction.
+2. Ledger consumes the request and creates a **hold**. If there are not enough available funds, it publishes a failure and the transfer becomes `Failed`.
+3. Fraud consumes `transfers.requested`, evaluates the rules and publishes `fraud.decided`.
+4. Payments reacts to the decision:
+   - `Approved`: asks Ledger to **settle** (debit source, credit destination, hold consumed).
+   - `Rejected`: asks Ledger to **release the hold** (compensation).
+   - `Review`: the hold stays in place until an analyst decides in the back office.
+5. Notifications consumes the final outcome and sends the alert (SignalR + email).
+
+Settlement, reservations and hold releases have **no HTTP endpoints**. They only happen through Kafka events, so nobody can move money by calling an API directly.
+
+### 2.3 Fraud engine
+
+Hybrid architecture: scored rules now, an ML.NET model as an additional rule later.
+
+| Rule | Signal | Points |
+|---|---|---|
+| HighAmount | Amount ≥ 1,000 | 40 |
+| Velocity | ≥ 5 transfers in 10 min (includes rejected attempts) | 60 |
+| DailyLimit | Total approved today > 5,000 | 80 |
+| NewBeneficiary | First transfer to this destination and amount ≥ 500 | 30 |
+
+Total score (max 100): **≥ 80 Rejected**, **≥ 50 Review**, otherwise **Approved**. Thresholds and points are configurable in the `Fraud` section of `appsettings.json`. Counters live in Redis (sorted set for velocity, counter in cents for the daily limit, set of known beneficiaries). Decisions are stored per `TransferId` so a redelivered message returns the same decision.
+
+### 2.4 Invariants that must never be violated
+
+- Debits equal credits in every ledger movement.
+- No customer account ever has a negative available balance.
+- The same `Idempotency-Key` with the same payload always returns the same response. With a different payload it returns 422.
+- A redelivered Kafka message never produces duplicate effects (inbox keyed by `EventId`).
+- Monetary values always use `decimal` (C#) and `NUMBER(19,4)` (Oracle). Never `double` or `float`. In Redis they are stored in cents (`long`).
+- Card data: store only a token, the last 4 digits and the expiry date. The full PAN and the CVV are never persisted or logged (they are simulated).
+
+---
+
+## 3. Architecture
+
+### 3.1 Services
+
+| Service | Responsibility | Persistence |
+|---|---|---|
+| Gateway | Single entry point, routing (YARP), JWT validation | — |
+| Ledger | Accounts, double-entry postings, holds, balances | Oracle, schema `LEDGER` |
+| Payments | Transfers and payments, saga orchestration, idempotency | Oracle, schema `PAYMENTS` |
+| Cards | Virtual cards, authorizations, merchant simulator | Oracle, schema `CARDS` |
+| Fraud | Risk evaluation, decisions, review queue | Redis + Oracle, schema `FRAUD` (audit) |
+| Notifications | Real-time alerts and email | — |
+
+Each service only accesses **its own** schema. Services communicate **only through Kafka events** (or HTTP via service discovery when a synchronous query is unavoidable). Never read another service's tables.
+
+### 3.2 HTTP endpoints (exposed through the gateway as `/api/...`)
+
+| Service | Endpoint groups |
+|---|---|
+| Ledger | Accounts (open, list mine, detail, balance), Statements (entries), Deposits (dev only) |
+| Payments | Transfers (create with idempotency, status, history), MerchantPayments |
+| Cards | Cards (issue, list, freeze/unfreeze, cancel, limits), MerchantSimulator (dev only) |
+| Fraud | Reviews (pending queue, detail, approve, reject — `fraud-analyst` role), Decisions (audit), Evaluate (dev only) |
+| Notifications | SignalR hub `/hubs/notifications`, Notifications (list, mark as read), Preferences |
+
+Every service also exposes `/health` and `/alive` through ServiceDefaults. There are no login endpoints: authentication is handled entirely by Keycloak. Roles: `customer`, `merchant`, `fraud-analyst`.
+
+### 3.3 Repository structure (target)
+
+```
+Wallet.slnx
+CLAUDE.md
+db/setup/                         # SQL scripts run when the Oracle container is created
+src/
+  Wallet.AppHost/                 # Aspire orchestration
+  Wallet.ServiceDefaults/         # OpenTelemetry, health checks, resilience
+  BuildingBlocks/
+    Wallet.SharedKernel/          # Entity, AggregateRoot, ValueObject, Result, Error, Money, DomainEvent, handler interfaces
+    Wallet.Messaging/             # Outbox, Inbox, base Kafka publisher/consumer, event envelope
+    Wallet.Web/                   # IEndpoint, Result → ProblemDetails mapping, HTTP idempotency
+  Wallet.Contracts/               # Integration events and topic names (shared)
+  Wallet.Gateway/
+  Services/
+    Ledger/
+      Wallet.Ledger.Domain/
+      Wallet.Ledger.Application/
+      Wallet.Ledger.Infrastructure/
+      Wallet.Ledger.Api/
+    Payments/  (same 4 layers)
+    Cards/     (same 4 layers)
+    Fraud/     (same 4 layers)
+    Notifications/ (same 4 layers)
+  Web/
+    wallet-web/                   # Angular
+tests/
+  Wallet.ArchitectureTests/
+  Wallet.<Service>.UnitTests/
+  Wallet.<Service>.IntegrationTests/
+```
+
+### 3.4 Clean Architecture per service
+
+Dependencies **always point inwards**: `Api → Infrastructure → Application → Domain`. The Domain depends on nothing except the SharedKernel.
+
+- **Domain:** aggregates, value objects, domain events, business rules. No EF Core, no Kafka, no ASP.NET. Private constructors + factory methods that enforce invariants. Business methods return `Result`.
+- **Application:** use cases (commands and queries with handlers), port interfaces (`IAccountRepository`, `IUnitOfWork`, `IEventPublisher`), input validation, DTOs. Orchestrates the use case; contains no business rules and no infrastructure details.
+- **Infrastructure:** EF Core (DbContext, configurations, migrations), repositories, Kafka consumers/producers, Redis, external clients. Implements the Application interfaces. The unit of work turns domain events into outbox messages in the same transaction.
+- **Api:** Minimal API endpoints, authentication, DI composition (`AddApplication()`, `AddInfrastructure()`). Thin endpoints: receive, call the handler, map the `Result`.
+
+Example — a deposit: the **Api** endpoint builds the command; the **Application** handler loads the destination and clearing accounts and asks the domain to create the movement; the **Domain** (`LedgerTransaction.Deposit`) validates the accounts, creates the debit/credit postings, checks they balance and raises `FundsDeposited`; the **Infrastructure** saves postings and outbox message in one transaction.
+
+Layering rules are enforced by architecture tests (NetArchTest) in `Wallet.ArchitectureTests`. A failing test there blocks the change.
+
+### 3.5 Messaging
+
+- **Transactional outbox:** the event is written in the same transaction as the state change. A worker publishes the outbox to Kafka.
+- **Inbox:** every consumer records the processed `EventId` and ignores duplicates.
+- **Common envelope** in `Wallet.Contracts`: all integration events inherit from a base record with `EventId` (Guid), `OccurredAt` and `CorrelationId`.
+- **Message key = source account id**, to guarantee ordering per account.
+- Serialization: `System.Text.Json` with `JsonSerializerDefaults.Web` and enums as strings. The options live in a single place (`Wallet.Messaging`).
+- Manual offset commit only after processing and publishing. Invalid messages go to `<topic>.dlq`.
+
+Topics:
+
+| Topic | Producer | Consumers |
+|---|---|---|
+| `transfers.requested` | Payments | Ledger, Fraud |
+| `ledger.funds-reserved` / `ledger.reservation-failed` | Ledger | Payments |
+| `fraud.decided` | Fraud | Payments |
+| `ledger.settle-requested` / `ledger.release-requested` | Payments | Ledger |
+| `ledger.settled` / `ledger.released` | Ledger | Payments |
+| `transfers.completed` / `transfers.failed` | Payments | Notifications |
+| `cards.authorization-requested` | Cards | Payments |
+
+Any new topic or event is added to this table and to `Wallet.Contracts`.
+
+---
+
+## 4. Code conventions — Backend
+
+- C#: PascalCase for types, methods and properties; camelCase for variables and parameters; `_camelCase` for private fields. Descriptive names, no abbreviations.
+- Nullable reference types enabled and warnings treated as errors (`Directory.Build.props`). Package versions centralized in `Directory.Packages.props`.
+- Comments only for non-obvious logic. No comments that restate the code.
+- **Business errors** return `Result`/`Error` (never exceptions for normal flow). Exceptions are only for unexpected failures. The `Error → ProblemDetails` mapping lives in a single place (`Wallet.Web`).
+- **Lightweight CQRS with our own interfaces** (`ICommandHandler<TCommand, TResult>`, `IQueryHandler<TQuery, TResult>`). Do not use MediatR.
+- Endpoints organized by feature, one class per endpoint implementing `IEndpoint`, registered automatically by reflection. No `Program.cs` with dozens of `MapPost` calls.
+- Read queries may use direct projections (EF Core `AsNoTracking` + `Select`) without going through the domain.
+- Oracle: Oracle-compatible SQL (no MySQL/PostgreSQL-specific functions), always bind variables, table and column names in UPPER_SNAKE_CASE. Each DbContext sets `HasDefaultSchema("<SCHEMA>")`.
+- Migrations are applied by a `Wallet.MigrationService` worker that the AppHost runs before the APIs (`WaitForCompletion`).
+- Configuration through `IOptions<T>` validated at startup (`ValidateOnStart`). No secrets in `appsettings.json`: use user-secrets or Aspire parameters.
+- Use `TimeProvider` instead of `DateTime.UtcNow` so code stays testable.
+
+---
+
+## 5. Code conventions — Frontend (Angular)
+
+### 5.1 Core principle: zero duplication
+
+- **Every visual component is reusable** and lives in `shared/ui`. Features compose these components; they never create their own buttons, inputs, tables, modals or badges.
+- Before creating any component, pipe, directive or service, **search `shared/` to see if it already exists**. If something similar exists, extend it (new input, variant, content projection) instead of duplicating it.
+- If a pattern appears in two places, extract it to `shared/` immediately.
+- API types and HTTP clients are **generated from the gateway's OpenAPI**. Never write DTOs by hand.
+
+### 5.2 Structure
+
+```
+src/app/
+  core/                 # singletons: auth (Keycloak), interceptors, global error handler, SignalR, config
+  shared/
+    ui/                 # presentational components: button, input, select, money-input, money-display,
+                        # data-table, card, modal, status-badge, page-header, empty-state, skeleton, toast
+    layout/             # shell, sidebar, topbar
+    pipes/              # money, masked-card, relative-time
+    directives/
+    utils/
+  api/                  # generated from OpenAPI (do not edit by hand)
+  features/
+    accounts/
+    transfers/
+    payments/
+    cards/
+    notifications/
+    fraud-review/       # back office for manual review
+```
+
+Each feature has lazy-loaded routes, one or more **container** components (fetch data and manage state) and feature-specific **presentational** components, which also only use `shared/ui`.
+
+### 5.3 Rules
+
+- Standalone components, `ChangeDetectionStrategy.OnPush`, state with **signals** (`signal`, `computed`, `linkedSignal`).
+- Presentational components communicate only through `input()` / `output()` / `model()`. No data service injection.
+- Forms with **Signal Forms**. Reusable validators in `shared/utils/validators`.
+- HTTP reads with `httpResource` / `resource`; errors are handled in the global interceptor and shown via toast. Components do not repeat HTTP `try/catch`.
+- Styling with design tokens (CSS custom properties) defined in a single theme file. No hardcoded colors or spacing in components.
+- Monetary values are always displayed through `money-display` / the `money` pipe, never formatted by hand.
+- File names and selectors in kebab-case; selector prefix `wl-`.
+- Every `shared/ui` component has a unit test (Vitest).
+
+---
+
+## 6. Commands
+
+```cmd
+:: Start everything (containers + services + Angular + dashboard)
+aspire run
+
+:: Build and test
+dotnet build
+dotnet test
+
+:: Frontend on its own
+cd src\Web\wallet-web
+npm install
+ng serve
+ng test
+
+:: New migration (Ledger example)
+dotnet ef migrations add <Name> --project src\Services\Ledger\Wallet.Ledger.Infrastructure --startup-project src\Services\Ledger\Wallet.Ledger.Api
+```
+
+The Oracle password is stored in the AppHost user-secrets (`Parameters:oracle-password`). Manual connection: `localhost:1521`, service `FREEPDB1`, user `system`.
+
+---
+
+## 7. Current status
+
+Already in place:
+- `Wallet.slnx` solution with `Wallet.AppHost`, `Wallet.ServiceDefaults`, `Wallet.Ledger.Api`, `Wallet.Payments.Api`, `Wallet.Fraud.Api`, `Wallet.Contracts`.
+- AppHost with Oracle (persistent volume, `db/setup/01_schemas.sql` script creating the `LEDGER`, `PAYMENTS` and `CARDS` schemas), Redis and Kafka.
+- Fraud with rules, `FraudEngine` and `FraudConsumer` in a flat structure (does not yet follow the 4 layers).
+
+Next steps, in order:
+1. Reorganize into the structure in section 3.3 (BuildingBlocks, 4 layers per service) and add `Directory.Build.props`, `Directory.Packages.props` and architecture tests.
+2. Event envelope with `EventId` in `Wallet.Contracts`; move Fraud into the layers and add the inbox.
+3. Ledger: double-entry model, clearing account seed, holds, migrations, account and balance endpoints, dev deposits.
+4. Payments: transfers with idempotency, outbox and the full saga.
+5. Notifications + Angular (shell, `shared/ui`, accounts and transfers features) with SignalR.
+6. Keycloak + Gateway.
+7. Cards + merchant simulator.
+8. Fraud review back office, observability, load tests (k6) and chaos testing.
+
+---
+
+## 8. How to work in this repository
+
+- Before changing code, read the relevant sections of this file and the existing code in the same layer to follow the pattern.
+- After each change: `dotnet build` and `dotnet test` (and `ng test` when touching the frontend). Never mark a task as done with a failing build or failing tests.
+- New domain logic comes with unit tests; cross-service flows come with integration tests (Testcontainers).
+- Ask for confirmation before: adding new NuGet/npm packages, creating a new service, changing already-published event contracts or changing the schema of an existing table.
+- Never put secrets, connection strings or passwords in versioned files.
+- When creating new projects, topics, events or conventions, update this file in the same change.
+- Small commits, in English, using Conventional Commits (`feat(ledger): add hold creation`).

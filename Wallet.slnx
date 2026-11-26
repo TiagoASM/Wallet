@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Wallet.AppHost/Wallet.AppHost.csproj" />
+    <Project Path="src/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj" />
+    <Project Path="src/Wallet.Payments.Api/Wallet.Payments.Api.csproj" />
+    <Project Path="src/Wallet.ServiceDefaults/Wallet.ServiceDefaults.csproj" />
+  </Folder>
+</Solution>
