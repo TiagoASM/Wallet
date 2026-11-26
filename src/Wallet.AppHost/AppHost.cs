@@ -8,9 +8,18 @@ var oraclePassword = builder.AddParameter("oracle-password", secret: true);
 var oracle = builder.AddOracle("oracle", oraclePassword, port: 1521)
     .WithLifetime(ContainerLifetime.Persistent)
     .WithDataVolume("wallet-oracle-data")
-    .WithInitBindMount("../../db/startup");
+    // Copied into /opt/oracle/scripts, so db/startup/*.sql runs on every container start.
+    .WithInitFiles("../../db");
 
-oracle.AddDatabase("wallet-db", "FREEPDB1");
+var walletDatabase = oracle.AddDatabase("wallet-db", "FREEPDB1");
+
+builder.AddDotnetProject("ledger-api", "../Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj")
+    .WithReference(walletDatabase)
+    .WaitFor(walletDatabase);
+
+builder.AddDotnetProject("payments-api", "../Services/Payments/Wallet.Payments.Api/Wallet.Payments.Api.csproj")
+    .WithReference(walletDatabase)
+    .WaitFor(walletDatabase);
 
 // ng serve does not read a PORT variable, so the dev server keeps its fixed port.
 builder.AddJavaScriptApp("wallet-web", "../Web/wallet-web", "start")

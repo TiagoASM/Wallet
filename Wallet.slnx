@@ -1,8 +1,32 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="CLAUDE.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Wallet.AppHost/Wallet.AppHost.csproj" />
-    <Project Path="src/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj" />
-    <Project Path="src/Wallet.Payments.Api/Wallet.Payments.Api.csproj" />
     <Project Path="src/Wallet.ServiceDefaults/Wallet.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/Wallet.SharedKernel/Wallet.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/" />
+  <Folder Name="/src/Services/Ledger/">
+    <Project Path="src/Services/Ledger/Wallet.Ledger.Domain/Wallet.Ledger.Domain.csproj" />
+    <Project Path="src/Services/Ledger/Wallet.Ledger.Application/Wallet.Ledger.Application.csproj" />
+    <Project Path="src/Services/Ledger/Wallet.Ledger.Infrastructure/Wallet.Ledger.Infrastructure.csproj" />
+    <Project Path="src/Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Payments/">
+    <Project Path="src/Services/Payments/Wallet.Payments.Domain/Wallet.Payments.Domain.csproj" />
+    <Project Path="src/Services/Payments/Wallet.Payments.Application/Wallet.Payments.Application.csproj" />
+    <Project Path="src/Services/Payments/Wallet.Payments.Infrastructure/Wallet.Payments.Infrastructure.csproj" />
+    <Project Path="src/Services/Payments/Wallet.Payments.Api/Wallet.Payments.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Wallet.ArchitectureTests/Wallet.ArchitectureTests.csproj" />
+    <Project Path="tests/Wallet.SharedKernel.UnitTests/Wallet.SharedKernel.UnitTests.csproj" />
   </Folder>
 </Solution>

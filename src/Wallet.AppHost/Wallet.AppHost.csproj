@@ -2,22 +2,19 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <UserSecretsId>94acf881-0b2d-425b-9e45-7755ad5be72e</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.0" />
-    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
-    <PackageReference Include="Aspire.Hosting.JavaScript" Version="17.0.0" />
-    <PackageReference Include="Aspire.Hosting.Oracle" Version="17.0.0" />
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.JavaScript" />
+    <PackageReference Include="Aspire.Hosting.Oracle" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Wallet.Ledger.Api\Wallet.Ledger.Api.csproj" />
-    <ProjectReference Include="..\Wallet.Payments.Api\Wallet.Payments.Api.csproj" />
+    <ProjectReference Include="../Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj" />
+    <ProjectReference Include="../Services/Payments/Wallet.Payments.Api/Wallet.Payments.Api.csproj" />
   </ItemGroup>
 
 </Project>

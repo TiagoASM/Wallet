@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../Wallet.Ledger.Domain/Wallet.Ledger.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

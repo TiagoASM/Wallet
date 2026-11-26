@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj" />
+    <ProjectReference Include="../../src/Services/Payments/Wallet.Payments.Api/Wallet.Payments.Api.csproj" />
+  </ItemGroup>
+
+</Project>

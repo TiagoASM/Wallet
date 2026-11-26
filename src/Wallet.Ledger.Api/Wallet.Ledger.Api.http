@@ -1,6 +1,0 @@
-@Wallet.Ledger.Api_HostAddress = http://localhost:5171
-
-GET {{Wallet.Ledger.Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###

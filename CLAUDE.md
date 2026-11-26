@@ -185,7 +185,9 @@ Any new topic or event is added to this table and to `Wallet.Contracts`.
 ## 4. Code conventions — Backend
 
 - C#: PascalCase for types, methods and properties; camelCase for variables and parameters; `_camelCase` for private fields. Descriptive names, no abbreviations.
-- Nullable reference types enabled and warnings treated as errors (`Directory.Build.props`). Package versions centralized in `Directory.Packages.props`.
+- Nullable reference types enabled and warnings treated as errors (`Directory.Build.props`, which also sets `net10.0`, so `.csproj` files do not repeat it). Package versions centralized in `Directory.Packages.props`: `PackageReference` never has a `Version`. Transitive pinning is on; vulnerable transitive packages are pinned there with a comment naming the advisory.
+- Tests use xUnit v3 on Microsoft.Testing.Platform (`global.json` → `test.runner`); test projects are `OutputType Exe` and need no `Microsoft.NET.Test.Sdk`.
+- The AppHost registers .NET projects with `AddDotnetProject(name, path)` (the generic `AddProject<T>` is obsolete in Aspire 17).
 - Comments only for non-obvious logic. No comments that restate the code.
 - **Business errors** return `Result`/`Error` (never exceptions for normal flow). Exceptions are only for unexpected failures. The `Error → ProblemDetails` mapping lives in a single place (`Wallet.Web`).
 - **Lightweight CQRS with our own interfaces** (`ICommandHandler<TCommand, TResult>`, `IQueryHandler<TQuery, TResult>`). Do not use MediatR.
@@ -271,10 +273,13 @@ The Oracle password (`Parameters:oracle-password`) is generated on the first run
 ## 7. Current status
 
 Already in place:
-- `Wallet.slnx` solution with `Wallet.AppHost`, `Wallet.ServiceDefaults`, `Wallet.Ledger.Api`, `Wallet.Payments.Api` (APIs are still the default template).
+- Solution structure from section 3.3 for Ledger and Payments: Domain / Application / Infrastructure / Api per service (layers still empty), `Directory.Build.props`, `Directory.Packages.props`, `global.json`.
+- `Wallet.SharedKernel`: `Result`/`Result<T>`, `Error`/`ErrorType`, `Entity`, `AggregateRoot` (domain events), `IDomainEvent`, `ICommandHandler`, `IQueryHandler`.
+- Each Infrastructure has a `<Service>DbContext` (`HasDefaultSchema`, migrations history table in its own schema) registered with the Oracle provider; each Api calls `AddServiceDefaults`/`MapDefaultEndpoints` and gets the `wallet-db` connection string. AppHost runs `ledger-api` and `payments-api`, waiting for `wallet-db`.
+- Tests: `Wallet.ArchitectureTests` (layer rules + no cross-service references, per service in `ServiceLayers.Services`) and `Wallet.SharedKernel.UnitTests`.
 - Angular 22 app in `src/Web/wallet-web` (zoneless, standalone, OnPush, Vitest, `wl` prefix) with the section 5.2 folder skeleton and the theme tokens file. The AppHost starts it as `wallet-web` on port 4200 (`Aspire.Hosting.JavaScript`).
-- AppHost runs Oracle Free (`oracle`, host port 1521, persistent container + `wallet-oracle-data` volume) with database resource `wallet-db` → `FREEPDB1`. `db/startup/01_schemas.sql` runs on every container start (the Oracle Free image ships a pre-built database, so creation-time setup scripts never run): it creates the schema-only accounts (`NO AUTHENTICATION`) `LEDGER`, `PAYMENTS`, `CARDS`, `FRAUD` with `CREATE USER IF NOT EXISTS`, and, for local dev only, disables the failed-login limit so the Aspire health check cannot lock `SYSTEM` (ORA-28000) while the database boots. Every statement in that folder must be idempotent.
-- Not yet created: `Wallet.Fraud.*`, `Wallet.Contracts`, Redis/Kafka resources in the AppHost.
+- AppHost runs Oracle Free (`oracle`, host port 1521, persistent container + `wallet-oracle-data` volume, `db/` copied in with `WithInitFiles`) with database resource `wallet-db` → `FREEPDB1`. `db/startup/01_schemas.sql` runs on every container start (the Oracle Free image ships a pre-built database, so creation-time setup scripts never run): it creates the schema-only accounts (`NO AUTHENTICATION`) `LEDGER`, `PAYMENTS`, `CARDS`, `FRAUD` with `CREATE USER IF NOT EXISTS`, and, for local dev only, disables the failed-login limit so the Aspire health check cannot lock `SYSTEM` (ORA-28000) while the database boots. Every statement in that folder must be idempotent.
+- Not yet created: `Wallet.Messaging`, `Wallet.Web`, `Wallet.Contracts` (added with their first use), `Wallet.MigrationService`, `Wallet.Fraud.*`, Cards, Notifications, Redis/Kafka resources in the AppHost. When a service is added, add it to `ServiceLayers.Services` in the architecture tests.
 
 Next steps, in order:
 1. Reorganize into the structure in section 3.3 (BuildingBlocks, 4 layers per service) and add `Directory.Build.props`, `Directory.Packages.props` and architecture tests.
