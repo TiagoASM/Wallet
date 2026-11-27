@@ -15,7 +15,7 @@ import { moneyAmount } from '../../../shared/utils/validators/money-validators';
     <form class="deposit-form" [formRoot]="depositForm">
       <wl-money-input label="Deposit amount" [currency]="currency()" [formField]="depositForm.amount" />
       <div class="deposit-form__actions">
-        <button wlButton type="submit" [disabled]="busy()">Deposit</button>
+        <button wlButton type="submit" [loading]="busy()">Deposit</button>
         <button wlButton type="button" variant="ghost" [disabled]="busy()" (click)="cancelled.emit()">Cancel</button>
       </div>
     </form>

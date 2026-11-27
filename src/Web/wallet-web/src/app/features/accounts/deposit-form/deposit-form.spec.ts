@@ -52,13 +52,16 @@ describe('DepositForm', () => {
     expect(cancelled).toBe(1);
   });
 
-  it('disables the buttons while busy', async () => {
+  it('shows a spinner on Deposit and blocks both buttons while busy', async () => {
     const { fixture, element } = await render();
 
     fixture.componentRef.setInput('busy', true);
     await fixture.whenStable();
 
-    const buttons = Array.from(element.querySelectorAll('button'));
-    expect(buttons.every((button) => button.disabled)).toBe(true);
+    const submitButton = element.querySelector('button[type="submit"]') as HTMLButtonElement;
+    const cancelButton = element.querySelector('button[type="button"]') as HTMLButtonElement;
+    expect(submitButton.querySelector('.wl-button__spinner')).not.toBeNull();
+    expect(submitButton.disabled).toBe(true);
+    expect(cancelButton.disabled).toBe(true);
   });
 });

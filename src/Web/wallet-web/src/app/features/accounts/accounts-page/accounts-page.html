@@ -1,5 +1,5 @@
 <wl-page-header title="Accounts" subtitle="Your wallets and their balances">
-  <button wlButton (click)="openAccount()" [disabled]="opening()">Open account</button>
+  <button wlButton (click)="openAccount()" [loading]="opening()">Open account</button>
 </wl-page-header>
 
 @if (accounts.error()) {
@@ -29,6 +29,6 @@
   <wl-empty-state title="Loading your accounts…" />
 } @else {
   <wl-empty-state title="No accounts yet" message="Open your first account to start.">
-    <button wlButton (click)="openAccount()" [disabled]="opening()">Open account</button>
+    <button wlButton (click)="openAccount()" [loading]="opening()">Open account</button>
   </wl-empty-state>
 }
