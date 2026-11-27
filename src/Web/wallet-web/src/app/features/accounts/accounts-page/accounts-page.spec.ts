@@ -74,4 +74,31 @@ describe('AccountsPage', () => {
 
     expect(fixture.nativeElement.querySelectorAll('wl-account-card').length).toBe(1);
   });
+
+  it('deposits into an account, closes the form and reloads the balances', async () => {
+    const fixture = render();
+    backend.expectOne('/api/ledger/accounts').flush([account]);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    (element.querySelector('wl-account-card button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    const field = element.querySelector('wl-deposit-form input') as HTMLInputElement;
+    field.value = '250';
+    field.dispatchEvent(new Event('input'));
+    (element.querySelector('wl-deposit-form button[type="submit"]') as HTMLButtonElement).click();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const request = backend.expectOne({ method: 'POST', url: '/api/ledger/accounts/a1/deposits' });
+    expect(request.request.body).toEqual({ amount: 250 });
+    request.flush({ transactionId: 't1', balance: 750, availableBalance: 750 });
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+
+    backend.expectOne({ method: 'GET', url: '/api/ledger/accounts' }).flush([{ ...account, balance: 750, availableBalance: 750 }]);
+    await fixture.whenStable();
+
+    expect(element.querySelector('wl-deposit-form')).toBeNull();
+    expect(element.textContent).toContain('€750.00');
+  });
 });

@@ -3,3 +3,7 @@
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   gap: var(--wl-space-4);
 }
+
+.accounts-page__card-actions {
+  margin-top: var(--wl-space-4);
+}

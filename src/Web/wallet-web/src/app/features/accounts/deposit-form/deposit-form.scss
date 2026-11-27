@@ -1,0 +1,10 @@
+.deposit-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wl-space-3);
+}
+
+.deposit-form__actions {
+  display: flex;
+  gap: var(--wl-space-2);
+}

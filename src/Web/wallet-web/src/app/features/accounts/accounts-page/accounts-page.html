@@ -9,7 +9,20 @@
 } @else if (accounts.hasValue() && accounts.value().length > 0) {
   <div class="accounts-page__grid">
     @for (account of accounts.value(); track account.id) {
-      <wl-account-card [account]="account" />
+      <wl-account-card [account]="account">
+        <div class="accounts-page__card-actions">
+          @if (depositAccountId() === account.id) {
+            <wl-deposit-form
+              [currency]="account.currency"
+              [busy]="depositing()"
+              (submitted)="deposit(account.id, $event)"
+              (cancelled)="depositAccountId.set(null)"
+            />
+          } @else {
+            <button wlButton variant="secondary" (click)="depositAccountId.set(account.id)">Deposit</button>
+          }
+        </div>
+      </wl-account-card>
     }
   </div>
 } @else if (accounts.isLoading()) {
