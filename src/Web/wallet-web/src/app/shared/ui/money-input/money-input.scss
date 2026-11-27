@@ -1,0 +1,50 @@
+.money-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wl-space-1);
+}
+
+.money-input__label {
+  font-size: var(--wl-font-size-sm);
+  color: var(--wl-color-text-muted);
+}
+
+.money-input__box {
+  display: flex;
+  align-items: center;
+  gap: var(--wl-space-2);
+  padding: 0 var(--wl-space-3);
+  border: 1px solid var(--wl-color-border);
+  border-radius: var(--wl-radius-sm);
+  background: var(--wl-color-surface);
+
+  &:focus-within {
+    outline: 2px solid var(--wl-color-primary);
+    outline-offset: -1px;
+  }
+}
+
+.money-input__box--invalid {
+  border-color: var(--wl-color-danger);
+}
+
+.money-input__currency {
+  color: var(--wl-color-text-muted);
+}
+
+.money-input__field {
+  flex: 1;
+  min-width: 0;
+  padding: var(--wl-space-2) 0;
+  border: none;
+  outline: none;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--wl-color-text);
+  background: transparent;
+}
+
+.money-input__error {
+  font-size: var(--wl-font-size-sm);
+  color: var(--wl-color-danger);
+}
