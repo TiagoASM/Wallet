@@ -284,11 +284,13 @@ The Oracle password (`Parameters:oracle-password`) is generated on the first run
 
 ## 7. Current status
 
-Last updated: 2026-11-27. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 73 and Angular 63, all green.
+Last updated: 2026-11-27. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 73 and Angular 65, all green.
 
 ### 7.1 Next session starts here
 
 **Current task: roadmap step 3, Payments + Kafka + Fraud.** It needs approval for the `Confluent.Kafka` package before starting. Plan it in small slices with the user first (suggested order: `Wallet.Contracts` + event envelope, `Wallet.Messaging` outbox/inbox, Payments domain and `POST /transfers` with idempotency, Ledger consumers, Fraud service, saga completion).
+
+HTTP idempotency is a shared building block in `Wallet.Web` and is applied to **deposits too** (decided with the user: every endpoint that moves money must be safe to retry). The Angular forms create one `Idempotency-Key` when they open and reuse it on every submit, so retrying after a timeout or a double click never moves money twice. Once in place, a timeout only needs a plain "try again" message.
 
 Working style: the user is learning. Work in small steps, explain each new file in plain language before moving on, and ask before the next chunk.
 
@@ -318,7 +320,7 @@ Working style: the user is learning. Work in small steps, explain each new file 
 - **API client**: `@hey-api/openapi-ts` (pinned dev dependency) generates `src/app/api/ledger/` from the committed snapshot `openapi/ledger.json` (`openapi-ts.config.ts`). `npm run api:fetch` (needs `aspire run`) saves the document without `servers`; `npm run api:generate` regenerates. Use the generated `*Resource` functions (`httpResource`) for reads and the SDK functions (`openAccount`, `deposit`, ...; they return a Promise of `{ data, error }`) for writes. Base URL `/api/ledger`; `proxy.conf.mjs` forwards it to the Ledger API address passed by Aspire (the Gateway replaces this in step 6).
 - `core/auth` (TEMPORARY, remove with Keycloak): `DevUser` (signal in localStorage, default `alice`), `devUserInterceptor` (adds `X-User-Id` to `/api/` calls), `DevUserSwitcher` ("Acting as" box in the topbar).
 - **Signal Forms** (Angular 22 API): `form(model, schema, { submission: { action } })`, `<form [formRoot]="f">` (submit marks fields touched and runs `action` only when valid), `[formField]="f.amount"` on native inputs or `FormValueControl` components.
-- `core/toast`: `Toasts` service (`show`, `error`, `dismiss`, auto-close after 6 s) and `ToastOutlet` (placed once in `app.html`). `core/http/apiErrorInterceptor`: every failed `/api/` call becomes an error toast with the ProblemDetails `detail` (the backend error description), then the error is rethrown so callers know the call failed. Components never display HTTP errors themselves.
+- `core/toast`: `Toasts` service (`show`, `error`, `dismiss`, auto-close after 6 s) and `ToastOutlet` (placed once in `app.html`). `core/http/apiErrorInterceptor`: every failed `/api/` call becomes an error toast with the ProblemDetails `detail` (the backend error description), then the error is rethrown so callers know the call failed. It also cancels any `/api/` call after `apiTimeoutMs` (15 s) with a "took too long" toast: a service stopped in the Aspire dashboard never answers (Aspire's endpoint proxy keeps the connection open), so without the timeout requests stay pending forever. Components never display HTTP errors themselves.
 - `features/accounts`: `AccountsPage` container (`getMyAccountsResource`, reloads when the dev user changes, "Open account" button, one deposit form open at a time, calls `deposit` and reloads) and presentational `AccountCard` (available large, balance and held, content slot for actions) and `DepositForm` (`currency`, `busy` in; `submitted(amount)`, `cancelled` out). Specs using `httpResource` render with `TestBed.tick()` and answer requests with `HttpTestingController` before `whenStable()` (which would otherwise wait for the pending request).
 - `app.config.ts`: `provideHttpClient(withInterceptors([devUserInterceptor, apiErrorInterceptor]))` and `provideHeyApiClient(ledgerClient)`.
 
@@ -337,7 +339,7 @@ Work in vertical slices: each backend feature is followed by its screen, so the 
 
 1. ✅ Ledger backend: `Money`, accounts, double-entry postings, holds, dev deposits, EF mapping, migrations, `Wallet.MigrationService`, clearing account seed, account and deposit endpoints.
 2. ✅ Angular: shell, first `shared/ui`, OpenAPI client generation, accounts list + open account, deposit form (Signal Forms, money-input, validators), toasts and the global error interceptor.
-3. Payments backend: transfers with idempotency, outbox/inbox (`Wallet.Messaging`, `Wallet.Contracts` with the event envelope) and the full saga, with a first Fraud service (rules engine, 4 layers).
+3. Payments backend: transfers with idempotency (shared HTTP idempotency in `Wallet.Web`, also applied to Ledger deposits and sent by the Angular deposit form), outbox/inbox (`Wallet.Messaging`, `Wallet.Contracts` with the event envelope) and the full saga, with a first Fraud service (rules engine, 4 layers).
 4. Angular: transfers feature (send, status, history).
 5. Notifications (SignalR + Mailpit) and live alerts in Angular.
 6. Keycloak + Gateway, and login in Angular.

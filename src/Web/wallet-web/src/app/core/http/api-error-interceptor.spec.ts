@@ -2,7 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Toasts } from '../toast/toasts';
-import { apiErrorInterceptor } from './api-error-interceptor';
+import { apiErrorInterceptor, apiTimeoutMs } from './api-error-interceptor';
 
 describe('apiErrorInterceptor', () => {
   let http: HttpClient;
@@ -64,6 +64,33 @@ describe('apiErrorInterceptor', () => {
     request.error(new ProgressEvent('error'));
 
     expect(toastMessages()[0][0]).toContain('Cannot reach the server');
+  });
+
+  describe('when the server does not answer', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('cancels the call after the timeout and shows a toast', () => {
+      const { request, result } = failingCall();
+
+      vi.advanceTimersByTime(apiTimeoutMs - 1);
+      expect(toasts.all()).toEqual([]);
+      expect(request.cancelled).toBe(false);
+
+      vi.advanceTimersByTime(1);
+      expect(toastMessages()).toEqual([['The server took too long to respond. Please try again.', 'danger']]);
+      expect(request.cancelled).toBe(true);
+      expect(result.error).toBeDefined();
+    });
+
+    it('does not time out calls outside the API', () => {
+      const { request } = failingCall('/assets/config.json');
+
+      vi.advanceTimersByTime(apiTimeoutMs);
+
+      expect(request.cancelled).toBe(false);
+      request.flush({});
+    });
   });
 
   it('ignores calls outside the API', () => {
