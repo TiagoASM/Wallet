@@ -284,17 +284,11 @@ The Oracle password (`Parameters:oracle-password`) is generated on the first run
 
 ## 7. Current status
 
-Last updated: 2026-11-27. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 73 and Angular 29, all green.
+Last updated: 2026-11-27. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 73 and Angular 63, all green.
 
 ### 7.1 Next session starts here
 
-**Current task: roadmap step 2, part E4b, the deposit form in Angular.** Create branch `feat/web-deposit` from `main`.
-
-1. `shared/ui/money-input` (amount field, `model()` value, label, error text) with a Vitest spec.
-2. Reusable validators in `shared/utils/validators`: required, greater than zero, at most 4 decimal places.
-3. First **Signal Forms** form: a "Deposit" action on each `AccountCard` (its content projection slot already exists) opens a small form; submit calls the generated `deposit` SDK function (`POST /api/ledger/accounts/{id}/deposits`), then reloads the accounts resource. Check the installed `@angular/forms` Signal Forms API (directive name) before writing the template.
-4. `shared/ui/toast` + a toast service in `core/`, and a global HTTP error interceptor that turns ProblemDetails (`detail`, `code`) into toasts. Components must not catch HTTP errors themselves. A 409 `Ledger.ConcurrencyConflict` means "try again".
-5. Then merge, and start roadmap step 3 (Payments + Kafka + Fraud), which needs approval for the `Confluent.Kafka` package.
+**Current task: roadmap step 3, Payments + Kafka + Fraud.** It needs approval for the `Confluent.Kafka` package before starting. Plan it in small slices with the user first (suggested order: `Wallet.Contracts` + event envelope, `Wallet.Messaging` outbox/inbox, Payments domain and `POST /transfers` with idempotency, Ledger consumers, Fraud service, saga completion).
 
 Working style: the user is learning. Work in small steps, explain each new file in plain language before moving on, and ask before the next chunk.
 
@@ -320,11 +314,13 @@ Working style: the user is learning. Work in small steps, explain each new file 
 
 - Angular 22 (zoneless, standalone, OnPush declared explicitly although it is the default, Vitest, `wl` prefix). Run its tests from cmd/PowerShell: under Git Bash with `/d/...` paths Vitest fails to find its runner.
 - `shared/layout`: `Shell` (grid: topbar, sidebar, routed content), `Sidebar` (input `items: NavItem[]`), `Topbar` (input `appName`, actions slot). Routes: `Shell` → lazy `features/accounts`.
-- `shared/ui`: `button` (attribute `button[wlButton]`/`a[wlButton]`, `variant` primary|secondary|ghost), `card` (optional `title`), `page-header` (`title`, `subtitle`, actions slot), `empty-state` (`title`, `message`, action slot), `money-display` (`amount`, `currency`, `size`; negatives in danger color), `text-input` (`label`, `[(value)]`, `committed` on Enter/blur, `inline`). `shared/pipes`: `money` (`Intl.NumberFormat`, 2 decimals, display only). Each has a Vitest spec.
+- `shared/ui`: `button` (attribute `button[wlButton]`/`a[wlButton]`, `variant` primary|secondary|ghost), `card` (optional `title`), `page-header` (`title`, `subtitle`, actions slot), `empty-state` (`title`, `message`, action slot), `money-display` (`amount`, `currency`, `size`; negatives in danger color), `text-input` (`label`, `[(value)]`, `committed` on Enter/blur, `inline`), `money-input` (Signal Forms `FormValueControl<number | null>`: `null` when empty, `NaN` when not a number, comma accepted; `label`, `currency`; shows the first error once touched), `toast` (`message`, `variant` info|success|danger, `dismissed`). `shared/utils/validators/money-validators`: `requiredAmount`, `validNumber`, `greaterThanZero`, `maxDecimals(n)` and `moneyAmount(path)` (all four, 4 decimals like the backend `Money`). `shared/pipes`: `money` (`Intl.NumberFormat`, 2 decimals, display only). Each has a Vitest spec.
 - **API client**: `@hey-api/openapi-ts` (pinned dev dependency) generates `src/app/api/ledger/` from the committed snapshot `openapi/ledger.json` (`openapi-ts.config.ts`). `npm run api:fetch` (needs `aspire run`) saves the document without `servers`; `npm run api:generate` regenerates. Use the generated `*Resource` functions (`httpResource`) for reads and the SDK functions (`openAccount`, `deposit`, ...; they return a Promise of `{ data, error }`) for writes. Base URL `/api/ledger`; `proxy.conf.mjs` forwards it to the Ledger API address passed by Aspire (the Gateway replaces this in step 6).
 - `core/auth` (TEMPORARY, remove with Keycloak): `DevUser` (signal in localStorage, default `alice`), `devUserInterceptor` (adds `X-User-Id` to `/api/` calls), `DevUserSwitcher` ("Acting as" box in the topbar).
-- `features/accounts`: `AccountsPage` container (`getMyAccountsResource`, reloads when the dev user changes, "Open account" button) and presentational `AccountCard` (available large, balance and held, content slot for actions). Specs using `httpResource` render with `TestBed.tick()` and answer requests with `HttpTestingController` before `whenStable()` (which would otherwise wait for the pending request).
-- `app.config.ts`: `provideHttpClient(withInterceptors([devUserInterceptor]))` and `provideHeyApiClient(ledgerClient)`.
+- **Signal Forms** (Angular 22 API): `form(model, schema, { submission: { action } })`, `<form [formRoot]="f">` (submit marks fields touched and runs `action` only when valid), `[formField]="f.amount"` on native inputs or `FormValueControl` components.
+- `core/toast`: `Toasts` service (`show`, `error`, `dismiss`, auto-close after 6 s) and `ToastOutlet` (placed once in `app.html`). `core/http/apiErrorInterceptor`: every failed `/api/` call becomes an error toast with the ProblemDetails `detail` (the backend error description), then the error is rethrown so callers know the call failed. Components never display HTTP errors themselves.
+- `features/accounts`: `AccountsPage` container (`getMyAccountsResource`, reloads when the dev user changes, "Open account" button, one deposit form open at a time, calls `deposit` and reloads) and presentational `AccountCard` (available large, balance and held, content slot for actions) and `DepositForm` (`currency`, `busy` in; `submitted(amount)`, `cancelled` out). Specs using `httpResource` render with `TestBed.tick()` and answer requests with `HttpTestingController` before `whenStable()` (which would otherwise wait for the pending request).
+- `app.config.ts`: `provideHttpClient(withInterceptors([devUserInterceptor, apiErrorInterceptor]))` and `provideHeyApiClient(ledgerClient)`.
 
 ### 7.5 Temporary pieces to remove later
 
@@ -340,7 +336,7 @@ Working style: the user is learning. Work in small steps, explain each new file 
 Work in vertical slices: each backend feature is followed by its screen, so the API types are generated from the real OpenAPI and every slice works end to end.
 
 1. ✅ Ledger backend: `Money`, accounts, double-entry postings, holds, dev deposits, EF mapping, migrations, `Wallet.MigrationService`, clearing account seed, account and deposit endpoints.
-2. 🟡 Angular: ✅ shell, first `shared/ui`, OpenAPI client generation, accounts list + open account. ⏳ **deposit form, money-input, toast, global error interceptor (see 7.1)**.
+2. ✅ Angular: shell, first `shared/ui`, OpenAPI client generation, accounts list + open account, deposit form (Signal Forms, money-input, validators), toasts and the global error interceptor.
 3. Payments backend: transfers with idempotency, outbox/inbox (`Wallet.Messaging`, `Wallet.Contracts` with the event envelope) and the full saga, with a first Fraud service (rules engine, 4 layers).
 4. Angular: transfers feature (send, status, history).
 5. Notifications (SignalR + Mailpit) and live alerts in Angular.
