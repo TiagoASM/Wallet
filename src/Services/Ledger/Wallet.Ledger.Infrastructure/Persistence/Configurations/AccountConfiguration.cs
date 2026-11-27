@@ -9,7 +9,10 @@ internal sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
 {
     public void Configure(EntityTypeBuilder<Account> builder)
     {
-        builder.ToTable("ACCOUNTS");
+        // Second safety net behind the domain rule: only the clearing account may have a negative balance.
+        builder.ToTable("ACCOUNTS", table => table.HasCheckConstraint(
+            "CK_ACCOUNTS_NON_NEGATIVE_BALANCE",
+            $"TYPE = '{nameof(AccountType.Clearing)}' OR BALANCE >= 0"));
 
         builder.HasKey(account => account.Id);
 

@@ -284,7 +284,7 @@ The Oracle password (`Parameters:oracle-password`) is generated on the first run
 
 ## 7. Current status
 
-Last updated: 2026-11-27. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 72 (Ledger 40, SharedKernel 19, Web 6, Architecture 8) and Angular 29, all green.
+Last updated: 2026-11-27. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 73 and Angular 29, all green.
 
 ### 7.1 Next session starts here
 
@@ -295,8 +295,6 @@ Last updated: 2026-11-27. Everything below is merged into `main` and pushed to h
 3. First **Signal Forms** form: a "Deposit" action on each `AccountCard` (its content projection slot already exists) opens a small form; submit calls the generated `deposit` SDK function (`POST /api/ledger/accounts/{id}/deposits`), then reloads the accounts resource. Check the installed `@angular/forms` Signal Forms API (directive name) before writing the template.
 4. `shared/ui/toast` + a toast service in `core/`, and a global HTTP error interceptor that turns ProblemDetails (`detail`, `code`) into toasts. Components must not catch HTTP errors themselves. A 409 `Ledger.ConcurrencyConflict` means "try again".
 5. Then merge, and start roadmap step 3 (Payments + Kafka + Fraud), which needs approval for the `Confluent.Kafka` package.
-
-Open question for the user: add an Oracle `CHECK (TYPE = 'Clearing' OR BALANCE >= 0)` on `LEDGER.ACCOUNTS` as a second safety net (schema change, needs confirmation).
 
 Working style: the user is learning. Work in small steps, explain each new file in plain language before moving on, and ask before the next chunk.
 
@@ -314,7 +312,7 @@ Working style: the user is learning. Work in small steps, explain each new file 
 - **`Wallet.SharedKernel`**: `Result`/`Result<T>`, `Error`/`ErrorType`, `Entity`, `AggregateRoot` (domain events), `IDomainEvent`, `ICommandHandler`, `IQueryHandler`, `Money` (decimal, max 4 decimal places, single-currency arithmetic), `Currency` (ISO 4217), `Identity/ICurrentUser`.
 - **`Wallet.Web`**: `IEndpoint` + `AddEndpoints`/`MapEndpoints` (reflection), `AddHandlers(assembly)` (registers all handlers of an Application assembly, so Application has no DI code), `ApiResults.Problem` (Error → ProblemDetails: Validation 400, NotFound 404, Conflict 409, Failure 500, `code` extension), `AddApiJson()` (numbers must be JSON numbers so OpenAPI types decimals as `number`; enums as strings), and the TEMPORARY `AddHeaderCurrentUser()` / `RequireUser()` (X-User-Id → `ICurrentUser`, 401 when missing). Domain and Application must not reference it (architecture test).
 - **Ledger domain**: `Account` aggregate (type, owner, currency, materialized `Balance`, holds, `AvailableBalance`; only `Clearing` may go negative) and `LedgerTransaction` aggregate (immutable balanced postings) with `Deposit` and `Settle`. Domain events `AccountOpened`, `FundsReserved`, `HoldReleased`, `FundsDeposited`, `TransferSettled` are raised but **not dispatched yet** (the outbox comes with `Wallet.Messaging`).
-- **Ledger persistence**: `ACCOUNTS`, `HOLDS`, `TRANSACTIONS`, `POSTINGS` (`Persistence/Configurations`), migrations `InitialLedger` and `AddLedgerTransactions`. Optimistic concurrency `VERSION` on accounts, also bumped when holds change. `LedgerDbContext` is the `IUnitOfWork` and turns `DbUpdateConcurrencyException` into `ConcurrencyConflictException`; handlers return `LedgerErrors.ConcurrencyConflict` (409, client may retry). Verified with 10 parallel deposits: 1 succeeds, 9 get 409, no lost update.
+- **Ledger persistence**: `ACCOUNTS`, `HOLDS`, `TRANSACTIONS`, `POSTINGS` (`Persistence/Configurations`), migrations `InitialLedger`, `AddLedgerTransactions` and `AddAccountBalanceCheck` (Oracle `CHECK` `CK_ACCOUNTS_NON_NEGATIVE_BALANCE`: only `Clearing` may have a negative `BALANCE`, a second safety net behind the domain rule). Optimistic concurrency `VERSION` on accounts, also bumped when holds change. `LedgerDbContext` is the `IUnitOfWork` and turns `DbUpdateConcurrencyException` into `ConcurrencyConflictException`; handlers return `LedgerErrors.ConcurrencyConflict` (409, client may retry). Verified with 10 parallel deposits: 1 succeeds, 9 get 409, no lost update.
 - **Ledger endpoints** (all need `X-User-Id`): `POST /accounts` (body `{ "currency": "EUR" }` optional, 201 with `{ id }` + `Location`), `GET /accounts` (current user's accounts), `GET /accounts/{id}` (404 for unknown ids and for other users' accounts), dev only `POST /accounts/{id}/deposits` `{ "amount": 250 }` (mapped only in Development; own accounts only). Writes go through `IAccountRepository` / `ILedgerTransactionRepository`; reads through `IAccountQueries` (`AsNoTracking` + `Select`, held/available computed in SQL) returning `AccountDto`.
 - **Tests**: `Wallet.ArchitectureTests` (layer rules + no cross-service references; add new services to `ServiceLayers.Services`), `Wallet.SharedKernel.UnitTests`, `Wallet.Ledger.UnitTests` (domain + handlers with fakes), `Wallet.Web.UnitTests`.
 
@@ -362,5 +360,5 @@ Not created yet: `Wallet.Messaging`, `Wallet.Contracts` (added with their first 
 - Ask for confirmation before: adding new NuGet/npm packages, creating a new service, changing already-published event contracts or changing the schema of an existing table.
 - Never put secrets, connection strings or passwords in versioned files.
 - When creating new projects, topics, events or conventions, update this file in the same change.
-- Small commits, in English, using Conventional Commits (`feat(ledger): add hold creation`).
+- Small commits, in English, using Conventional Commits (`feat(ledger): add hold creation`). Never add a `Co-Authored-By` trailer or any other AI attribution to commit messages or pull requests.
 - One short-lived branch per piece of work that can be finished and merged in a day or two, named `<type>/<scope>-<topic>` with the Conventional Commit types (`feat/ledger-domain`, `feat/web-accounts`, `chore/solution-structure`). Never work directly on `main`; merge into `main` (fast-forward) only when build and tests are green.

@@ -80,7 +80,10 @@ namespace Wallet.Ledger.Infrastructure.Persistence.Migrations
                     b.HasIndex("OwnerId")
                         .HasDatabaseName("IX_ACCOUNTS_OWNER_ID");
 
-                    b.ToTable("ACCOUNTS", "LEDGER");
+                    b.ToTable("ACCOUNTS", "LEDGER", t =>
+                        {
+                            t.HasCheckConstraint("CK_ACCOUNTS_NON_NEGATIVE_BALANCE", "TYPE = 'Clearing' OR BALANCE >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Wallet.Ledger.Domain.Accounts.Hold", b =>
