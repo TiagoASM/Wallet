@@ -284,36 +284,73 @@ The Oracle password (`Parameters:oracle-password`) is generated on the first run
 
 ## 7. Current status
 
-Already in place:
-- Solution structure from section 3.3 for Ledger and Payments: Domain / Application / Infrastructure / Api per service (layers still empty), `Directory.Build.props`, `Directory.Packages.props`, `global.json`.
-- `Wallet.SharedKernel`: `Result`/`Result<T>`, `Error`/`ErrorType`, `Entity`, `AggregateRoot` (domain events), `IDomainEvent`, `ICommandHandler`, `IQueryHandler`.
-- Each Infrastructure has a `<Service>DbContext` (`HasDefaultSchema`, migrations history table in its own schema) registered with the Oracle provider; each Api calls `AddServiceDefaults`/`MapDefaultEndpoints` and gets the `wallet-db` connection string. AppHost runs `ledger-api` and `payments-api`, waiting for `wallet-db`.
-- AppHost runs Kafka (`kafka`, host port 9092, `wallet-kafka-data` volume) with Kafka UI on http://localhost:8085, and Redis (`redis`, host port 6379 with TLS on (clients need TLS, self-signed dev certificate), `wallet-redis-data` volume, generated `redis-password` parameter). All infrastructure containers use a persistent lifetime.
-- SharedKernel `Money` (decimal, max 4 decimal places, arithmetic only within one currency) and `Currency` (ISO 4217).
-- Ledger domain: `Account` aggregate (type, owner, currency, materialized `Balance`, holds, `AvailableBalance`; only `Clearing` may go negative) and `LedgerTransaction` aggregate (immutable balanced postings) with `Deposit` and `Settle`; domain events `AccountOpened`, `FundsReserved`, `HoldReleased`, `FundsDeposited`, `TransferSettled`. Unit tests in `Wallet.Ledger.UnitTests`.
-- Ledger persistence: `ACCOUNTS`, `HOLDS`, `TRANSACTIONS`, `POSTINGS` mapped (`Persistence/Configurations`), optimistic concurrency `VERSION` on accounts (also bumped when holds change), migrations `InitialLedger` and `AddLedgerTransactions`.
-- `Wallet.MigrationService` (AppHost resource `migrations`): applies pending Ledger migrations and runs `LedgerSeed` (creates the EUR clearing account if missing), then exits; `ledger-api` and `payments-api` use `WaitForCompletion(migrations)`. When another service gets migrations, add its DbContext to this worker.
-- Tests: `Wallet.ArchitectureTests` (layer rules + no cross-service references, per service in `ServiceLayers.Services`) and `Wallet.SharedKernel.UnitTests`.
-- Angular 22 app in `src/Web/wallet-web` (zoneless, standalone, OnPush, Vitest, `wl` prefix) with the section 5.2 folder skeleton and the theme tokens file. `shared/layout`: `Shell` (CSS grid: topbar, sidebar, routed content), `Sidebar` (input `items: NavItem[]`), `Topbar` (input `appName`, content projection for actions). Routes: `Shell` → lazy `features/accounts` (`ACCOUNTS_ROUTES`, placeholder `AccountsPage`). Angular 22 already defaults to OnPush; components still declare it explicitly. `shared/ui`: `button` (attribute `button[wlButton]`/`a[wlButton]`, input `variant`: primary|secondary|ghost), `card` (optional `title`), `page-header` (`title`, `subtitle`, actions slot), `empty-state` (`title`, `message`, call-to-action slot), `money-display` (`amount`, `currency`, `size`; negative in danger color). `shared/pipes`: `money` (`Intl.NumberFormat` with `LOCALE_ID`, 2 decimals, display only). Each has a Vitest spec.
-- API client: `@hey-api/openapi-ts` (dev dependency, pinned) generates `src/app/api/ledger/` from the committed snapshot `openapi/ledger.json` (`openapi-ts.config.ts`; `npm run api:fetch` saves the document without `servers`, `npm run api:generate` regenerates). Use the generated `*Resource` functions (`httpResource`) for reads and `*Request`/SDK for writes. The client base URL is `/api/ledger`; `proxy.conf.mjs` forwards it to the Ledger API, whose address Aspire passes via `WithReference(ledgerApi)` on `wallet-web` (the Gateway replaces this in step 6).
-- `core/auth`: TEMPORARY `DevUser` (signal, stored in localStorage, default `alice`) and `devUserInterceptor` adding `X-User-Id` to `/api/` calls. `DevUserSwitcher` ("Acting as" box in the topbar, uses `shared/ui/text-input`) changes it; remove all three with Keycloak.
-- `features/accounts`: `AccountsPage` container (`getMyAccountsResource`, reloads when the dev user changes; "Open account" via the generated `openAccount`) and presentational `AccountCard` (available large, balance and held). `shared/ui/text-input` (`label`, `[(value)]`, `committed` on Enter/blur). Specs that use `httpResource` render with `TestBed.tick()` and answer requests with `HttpTestingController` before `whenStable()` (which would otherwise wait for the pending request). `app.config.ts`: `provideHttpClient(withInterceptors(...))` and `provideHeyApiClient(ledgerClient)`.
-- HTTP JSON conventions for every API: `AddApiJson()` in `Wallet.Web` (numbers must be JSON numbers, so OpenAPI describes decimals as `number`; enums as strings). The AppHost starts it as `wallet-web` on port 4200 (`Aspire.Hosting.JavaScript`).
-- AppHost runs Oracle Free (`oracle`, host port 1521, persistent container + `wallet-oracle-data` volume, `db/` copied in with `WithInitFiles`) with database resource `wallet-db` → `FREEPDB1`. `db/startup/01_schemas.sql` runs on every container start (the Oracle Free image ships a pre-built database, so creation-time setup scripts never run): it creates the schema-only accounts (`NO AUTHENTICATION`) `LEDGER`, `PAYMENTS`, `CARDS`, `FRAUD` with `CREATE USER IF NOT EXISTS`, and, for local dev only, disables the failed-login limit so the Aspire health check cannot lock `SYSTEM` (ORA-28000) while the database boots. Every statement in that folder must be idempotent.
-- `Wallet.Web`: `IEndpoint` + `AddEndpoints`/`MapEndpoints` (reflection), `ApiResults.Problem` (Error → ProblemDetails: Validation 400, NotFound 404, Conflict 409, Failure 500, `code` extension). Ledger.Api uses it with `AddProblemDetails` + `UseExceptionHandler`. Domain and Application must not reference it (architecture test). It also holds `AddHandlers(assembly)` (registers all `ICommandHandler`/`IQueryHandler` of an Application assembly, so Application has no DI code) and the TEMPORARY `AddHeaderCurrentUser()` / `RequireUser()` (X-User-Id → `ICurrentUser` in SharedKernel, 401 when missing).
-- Ledger endpoints: `POST /accounts` (`OpenAccountEndpoint` → `OpenAccountHandler`, body `{ "currency": "EUR" }` optional, 201 with `{ id }` and `Location`), `GET /accounts` (current user's accounts) and `GET /accounts/{id}` (404 for unknown ids and for other users' accounts, so ids cannot be probed). Reads go through `IAccountQueries` (Infrastructure: `AsNoTracking` + `Select`, held/available computed in SQL) and return `AccountDto`. Dev only: `POST /accounts/{id}/deposits` `{ "amount": 250 }` (mapped only in Development; own accounts only; clearing account of the same currency → customer).
-- Concurrency: `LedgerDbContext` turns `DbUpdateConcurrencyException` into `ConcurrencyConflictException` (Application), and handlers return `LedgerErrors.ConcurrencyConflict` (409, client may retry). Verified with 10 parallel deposits: 1 succeeds, 9 get 409, no lost update. Application ports `IAccountRepository`, `IUnitOfWork` (implemented by `LedgerDbContext`). Domain events are not dispatched yet (outbox comes with `Wallet.Messaging`).
-- Not yet created: `Wallet.Messaging`, `Wallet.Contracts` (added with their first use), `Wallet.Fraud.*`, Cards, Notifications. No service references Kafka or Redis yet: add `WithReference`/`WaitFor` together with the first producer, consumer or Redis client. When a service is added, add it to `ServiceLayers.Services` in the architecture tests.
+Last updated: 2026-11-27. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 72 (Ledger 40, SharedKernel 19, Web 6, Architecture 8) and Angular 29, all green.
 
-Next steps, in order. Work in vertical slices: each backend feature is followed by its screen, so the API types can be generated from the real OpenAPI and every slice works end to end.
-1. Ledger backend: `Money`, accounts, double-entry postings, holds, dev deposits (domain + unit tests), then EF mapping, migrations (`Wallet.MigrationService`), clearing account seed, account/balance/deposit endpoints (`Wallet.Web`).
-2. Angular: shell, first `shared/ui` components, OpenAPI client generation, accounts feature (list, balance, dev deposit).
+### 7.1 Next session starts here
+
+**Current task: roadmap step 2, part E4b, the deposit form in Angular.** Create branch `feat/web-deposit` from `main`.
+
+1. `shared/ui/money-input` (amount field, `model()` value, label, error text) with a Vitest spec.
+2. Reusable validators in `shared/utils/validators`: required, greater than zero, at most 4 decimal places.
+3. First **Signal Forms** form: a "Deposit" action on each `AccountCard` (its content projection slot already exists) opens a small form; submit calls the generated `deposit` SDK function (`POST /api/ledger/accounts/{id}/deposits`), then reloads the accounts resource. Check the installed `@angular/forms` Signal Forms API (directive name) before writing the template.
+4. `shared/ui/toast` + a toast service in `core/`, and a global HTTP error interceptor that turns ProblemDetails (`detail`, `code`) into toasts. Components must not catch HTTP errors themselves. A 409 `Ledger.ConcurrencyConflict` means "try again".
+5. Then merge, and start roadmap step 3 (Payments + Kafka + Fraud), which needs approval for the `Confluent.Kafka` package.
+
+Open question for the user: add an Oracle `CHECK (TYPE = 'Clearing' OR BALANCE >= 0)` on `LEDGER.ACCOUNTS` as a second safety net (schema change, needs confirmation).
+
+Working style: the user is learning. Work in small steps, explain each new file in plain language before moving on, and ask before the next chunk.
+
+### 7.2 Infrastructure (`aspire run`)
+
+- **Oracle Free** (`oracle`, host port 1521, persistent container, `wallet-oracle-data` volume) with database resource `wallet-db` → `FREEPDB1`. `db/` is copied in with `WithInitFiles`; `db/startup/01_schemas.sql` runs on **every** container start (the image ships a pre-built database, so creation-time setup scripts never run). It creates the schema-only accounts (`NO AUTHENTICATION`) `LEDGER`, `PAYMENTS`, `CARDS`, `FRAUD` with `CREATE USER IF NOT EXISTS` and, for local dev only, disables the failed-login limit so the Aspire health check cannot lock `SYSTEM` (ORA-28000) while the database boots. Every statement in that folder must be idempotent.
+- **Kafka** (`kafka`, port 9092, `wallet-kafka-data`) with **Kafka UI** on http://localhost:8085, and **Redis** (`redis`, port 6379, TLS on with a self-signed dev certificate, `wallet-redis-data`, generated `redis-password`). Both run but **no service uses them yet**: add `WithReference`/`WaitFor` together with the first producer, consumer or Redis client.
+- **`migrations`** (`Wallet.MigrationService`): applies pending Ledger migrations, runs `LedgerSeed` (creates the EUR clearing account if missing), then exits. `ledger-api` and `payments-api` use `WaitForCompletion(migrations)`. When another service gets migrations, add its DbContext to this worker.
+- **`wallet-web`**: Angular dev server on port 4200 (`Aspire.Hosting.JavaScript`), with `WithReference(ledgerApi)`.
+- All infrastructure containers use a persistent lifetime. Docker Desktop's disk image lives on `D:` (the `C:` drive is nearly full).
+
+### 7.3 Backend
+
+- Solution layout from section 3.3 for Ledger and Payments (Domain / Application / Infrastructure / Api). Payments layers are still empty.
+- **`Wallet.SharedKernel`**: `Result`/`Result<T>`, `Error`/`ErrorType`, `Entity`, `AggregateRoot` (domain events), `IDomainEvent`, `ICommandHandler`, `IQueryHandler`, `Money` (decimal, max 4 decimal places, single-currency arithmetic), `Currency` (ISO 4217), `Identity/ICurrentUser`.
+- **`Wallet.Web`**: `IEndpoint` + `AddEndpoints`/`MapEndpoints` (reflection), `AddHandlers(assembly)` (registers all handlers of an Application assembly, so Application has no DI code), `ApiResults.Problem` (Error → ProblemDetails: Validation 400, NotFound 404, Conflict 409, Failure 500, `code` extension), `AddApiJson()` (numbers must be JSON numbers so OpenAPI types decimals as `number`; enums as strings), and the TEMPORARY `AddHeaderCurrentUser()` / `RequireUser()` (X-User-Id → `ICurrentUser`, 401 when missing). Domain and Application must not reference it (architecture test).
+- **Ledger domain**: `Account` aggregate (type, owner, currency, materialized `Balance`, holds, `AvailableBalance`; only `Clearing` may go negative) and `LedgerTransaction` aggregate (immutable balanced postings) with `Deposit` and `Settle`. Domain events `AccountOpened`, `FundsReserved`, `HoldReleased`, `FundsDeposited`, `TransferSettled` are raised but **not dispatched yet** (the outbox comes with `Wallet.Messaging`).
+- **Ledger persistence**: `ACCOUNTS`, `HOLDS`, `TRANSACTIONS`, `POSTINGS` (`Persistence/Configurations`), migrations `InitialLedger` and `AddLedgerTransactions`. Optimistic concurrency `VERSION` on accounts, also bumped when holds change. `LedgerDbContext` is the `IUnitOfWork` and turns `DbUpdateConcurrencyException` into `ConcurrencyConflictException`; handlers return `LedgerErrors.ConcurrencyConflict` (409, client may retry). Verified with 10 parallel deposits: 1 succeeds, 9 get 409, no lost update.
+- **Ledger endpoints** (all need `X-User-Id`): `POST /accounts` (body `{ "currency": "EUR" }` optional, 201 with `{ id }` + `Location`), `GET /accounts` (current user's accounts), `GET /accounts/{id}` (404 for unknown ids and for other users' accounts), dev only `POST /accounts/{id}/deposits` `{ "amount": 250 }` (mapped only in Development; own accounts only). Writes go through `IAccountRepository` / `ILedgerTransactionRepository`; reads through `IAccountQueries` (`AsNoTracking` + `Select`, held/available computed in SQL) returning `AccountDto`.
+- **Tests**: `Wallet.ArchitectureTests` (layer rules + no cross-service references; add new services to `ServiceLayers.Services`), `Wallet.SharedKernel.UnitTests`, `Wallet.Ledger.UnitTests` (domain + handlers with fakes), `Wallet.Web.UnitTests`.
+
+### 7.4 Frontend (`src/Web/wallet-web`)
+
+- Angular 22 (zoneless, standalone, OnPush declared explicitly although it is the default, Vitest, `wl` prefix). Run its tests from cmd/PowerShell: under Git Bash with `/d/...` paths Vitest fails to find its runner.
+- `shared/layout`: `Shell` (grid: topbar, sidebar, routed content), `Sidebar` (input `items: NavItem[]`), `Topbar` (input `appName`, actions slot). Routes: `Shell` → lazy `features/accounts`.
+- `shared/ui`: `button` (attribute `button[wlButton]`/`a[wlButton]`, `variant` primary|secondary|ghost), `card` (optional `title`), `page-header` (`title`, `subtitle`, actions slot), `empty-state` (`title`, `message`, action slot), `money-display` (`amount`, `currency`, `size`; negatives in danger color), `text-input` (`label`, `[(value)]`, `committed` on Enter/blur, `inline`). `shared/pipes`: `money` (`Intl.NumberFormat`, 2 decimals, display only). Each has a Vitest spec.
+- **API client**: `@hey-api/openapi-ts` (pinned dev dependency) generates `src/app/api/ledger/` from the committed snapshot `openapi/ledger.json` (`openapi-ts.config.ts`). `npm run api:fetch` (needs `aspire run`) saves the document without `servers`; `npm run api:generate` regenerates. Use the generated `*Resource` functions (`httpResource`) for reads and the SDK functions (`openAccount`, `deposit`, ...; they return a Promise of `{ data, error }`) for writes. Base URL `/api/ledger`; `proxy.conf.mjs` forwards it to the Ledger API address passed by Aspire (the Gateway replaces this in step 6).
+- `core/auth` (TEMPORARY, remove with Keycloak): `DevUser` (signal in localStorage, default `alice`), `devUserInterceptor` (adds `X-User-Id` to `/api/` calls), `DevUserSwitcher` ("Acting as" box in the topbar).
+- `features/accounts`: `AccountsPage` container (`getMyAccountsResource`, reloads when the dev user changes, "Open account" button) and presentational `AccountCard` (available large, balance and held, content slot for actions). Specs using `httpResource` render with `TestBed.tick()` and answer requests with `HttpTestingController` before `whenStable()` (which would otherwise wait for the pending request).
+- `app.config.ts`: `provideHttpClient(withInterceptors([devUserInterceptor]))` and `provideHeyApiClient(ledgerClient)`.
+
+### 7.5 Temporary pieces to remove later
+
+| Temporary | Replaced by |
+|---|---|
+| `X-User-Id` header, `HeaderCurrentUser`, `RequireUser()` | Keycloak JWT `sub` claim, `RequireAuthorization()` (step 6) |
+| `DevUser`, `devUserInterceptor`, `DevUserSwitcher` (Angular) | Keycloak login |
+| Angular dev proxy `proxy.conf.mjs` | YARP Gateway (step 6) |
+| Domain events not dispatched | Outbox + Kafka (step 3) |
+
+### 7.6 Roadmap
+
+Work in vertical slices: each backend feature is followed by its screen, so the API types are generated from the real OpenAPI and every slice works end to end.
+
+1. ✅ Ledger backend: `Money`, accounts, double-entry postings, holds, dev deposits, EF mapping, migrations, `Wallet.MigrationService`, clearing account seed, account and deposit endpoints.
+2. 🟡 Angular: ✅ shell, first `shared/ui`, OpenAPI client generation, accounts list + open account. ⏳ **deposit form, money-input, toast, global error interceptor (see 7.1)**.
 3. Payments backend: transfers with idempotency, outbox/inbox (`Wallet.Messaging`, `Wallet.Contracts` with the event envelope) and the full saga, with a first Fraud service (rules engine, 4 layers).
 4. Angular: transfers feature (send, status, history).
 5. Notifications (SignalR + Mailpit) and live alerts in Angular.
 6. Keycloak + Gateway, and login in Angular.
 7. Cards + merchant simulator, with their screens.
 8. Fraud review back office, observability, load tests (k6) and chaos testing.
+
+Not created yet: `Wallet.Messaging`, `Wallet.Contracts` (added with their first use), `Wallet.Gateway`, Fraud, Cards, Notifications.
 
 ---
 
