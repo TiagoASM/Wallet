@@ -284,11 +284,11 @@ The Oracle password (`Parameters:oracle-password`) is generated on the first run
 
 ## 7. Current status
 
-Last updated: 2026-11-27. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 73 and Angular 66, all green.
+Last updated: 2026-12-02. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 75 and Angular 66, all green.
 
 ### 7.1 Next session starts here
 
-**Current task: roadmap step 3, Payments + Kafka + Fraud.** It needs approval for the `Confluent.Kafka` package before starting. Plan it in small slices with the user first (suggested order: `Wallet.Contracts` + event envelope, `Wallet.Messaging` outbox/inbox, Payments domain and `POST /transfers` with idempotency, Ledger consumers, Fraud service, saga completion).
+**Current task: roadmap step 3, Payments + Kafka + Fraud**, built in slices: (1) ✅ `Wallet.Contracts` + event envelope, (2) `Wallet.Messaging` outbox/inbox + Kafka producer/consumer, (3) HTTP idempotency in `Wallet.Web` (deposits and transfers), (4) Payments domain + `POST /transfers`, (5) Ledger consumers (hold, settle, release), (6) Fraud service with Redis counters, (7) saga completion + integration tests. `Confluent.Kafka` is **approved** (2026-12-02); `StackExchange.Redis` still needs approval before slice 6. The user has never used Kafka or Redis: explain every Kafka/Redis concept and file twice, "Professional" and "In plain words".
 
 HTTP idempotency is a shared building block in `Wallet.Web` and is applied to **deposits too** (decided with the user: every endpoint that moves money must be safe to retry). The Angular forms create one `Idempotency-Key` when they open and reuse it on every submit, so retrying after a timeout or a double click never moves money twice. Once in place, a timeout only needs a plain "try again" message.
 
@@ -310,7 +310,8 @@ Working style: the user is learning. Work in small steps, explain each new file 
 - **Ledger domain**: `Account` aggregate (type, owner, currency, materialized `Balance`, holds, `AvailableBalance`; only `Clearing` may go negative) and `LedgerTransaction` aggregate (immutable balanced postings) with `Deposit` and `Settle`. Domain events `AccountOpened`, `FundsReserved`, `HoldReleased`, `FundsDeposited`, `TransferSettled` are raised but **not dispatched yet** (the outbox comes with `Wallet.Messaging`).
 - **Ledger persistence**: `ACCOUNTS`, `HOLDS`, `TRANSACTIONS`, `POSTINGS` (`Persistence/Configurations`), migrations `InitialLedger`, `AddLedgerTransactions` and `AddAccountBalanceCheck` (Oracle `CHECK` `CK_ACCOUNTS_NON_NEGATIVE_BALANCE`: only `Clearing` may have a negative `BALANCE`, a second safety net behind the domain rule). Optimistic concurrency `VERSION` on accounts, also bumped when holds change. `LedgerDbContext` is the `IUnitOfWork` and turns `DbUpdateConcurrencyException` into `ConcurrencyConflictException`; handlers return `LedgerErrors.ConcurrencyConflict` (409, client may retry). Verified with 10 parallel deposits: 1 succeeds, 9 get 409, no lost update.
 - **Ledger endpoints** (all need `X-User-Id`): `POST /accounts` (body `{ "currency": "EUR" }` optional, 201 with `{ id }` + `Location`), `GET /accounts` (current user's accounts), `GET /accounts/{id}` (404 for unknown ids and for other users' accounts), dev only `POST /accounts/{id}/deposits` `{ "amount": 250 }` (mapped only in Development; own accounts only). Writes go through `IAccountRepository` / `ILedgerTransactionRepository`; reads through `IAccountQueries` (`AsNoTracking` + `Select`, held/available computed in SQL) returning `AccountDto`.
-- **Tests**: `Wallet.ArchitectureTests` (layer rules + no cross-service references; add new services to `ServiceLayers.Services`), `Wallet.SharedKernel.UnitTests`, `Wallet.Ledger.UnitTests` (domain + handlers with fakes), `Wallet.Web.UnitTests`.
+- **`Wallet.Contracts`** (no dependencies at all): `IntegrationEvent` base record (`EventId` = Guid v7 by default, `required OccurredAt` from `TimeProvider`, `required CorrelationId`), `Topics` (constants for every topic in 3.5 + `DeadLetter(topic)`), and `Transfers/TransferRequested`. Events are sealed records with `required init` properties of primitive types only (Guid, decimal, string), so services never share domain types.
+- **Tests**: `Wallet.ArchitectureTests` (layer rules + no cross-service references; add new services to `ServiceLayers.Services`; `ContractsTests`: Contracts depend on no Wallet project or framework, integration events are sealed), `Wallet.SharedKernel.UnitTests`, `Wallet.Ledger.UnitTests` (domain + handlers with fakes), `Wallet.Web.UnitTests`.
 
 ### 7.4 Frontend (`src/Web/wallet-web`)
 
@@ -346,7 +347,7 @@ Work in vertical slices: each backend feature is followed by its screen, so the 
 7. Cards + merchant simulator, with their screens.
 8. Fraud review back office, observability, load tests (k6) and chaos testing.
 
-Not created yet: `Wallet.Messaging`, `Wallet.Contracts` (added with their first use), `Wallet.Gateway`, Fraud, Cards, Notifications.
+Not created yet: `Wallet.Messaging` (slice 2), `Wallet.Gateway`, Fraud, Cards, Notifications.
 
 ---
 
