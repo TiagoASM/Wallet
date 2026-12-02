@@ -38,8 +38,11 @@ var ledgerApi = builder.AddDotnetProject("ledger-api", "../Services/Ledger/Walle
     .WaitFor(kafka)
     .WaitForCompletion(migrations);
 
+// Payments publishes transfers.requested through its outbox, like Ledger.
 builder.AddDotnetProject("payments-api", "../Services/Payments/Wallet.Payments.Api/Wallet.Payments.Api.csproj")
     .WithReference(walletDatabase)
+    .WithReference(kafka)
+    .WaitFor(kafka)
     .WaitForCompletion(migrations);
 
 // ng serve does not read a PORT variable, so the dev server keeps its fixed port.

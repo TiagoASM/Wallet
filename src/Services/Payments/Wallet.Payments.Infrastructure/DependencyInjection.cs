@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wallet.Messaging;
 using Wallet.Payments.Application.Abstractions;
 using Wallet.Payments.Infrastructure.Persistence;
+using Wallet.Payments.Infrastructure.Persistence.Queries;
 using Wallet.Payments.Infrastructure.Persistence.Repositories;
 using Wallet.Web.Idempotency;
 
@@ -14,6 +15,7 @@ public static class DependencyInjection
         services.AddDbContext<PaymentsDbContext>(options => PaymentsDbContextOptions.Configure(options, connectionString));
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<PaymentsDbContext>());
         services.AddScoped<ITransferRepository, TransferRepository>();
+        services.AddScoped<ITransferQueries, TransferQueries>();
         services.AddIdempotency<PaymentsDbContext>();
 
         return services;
