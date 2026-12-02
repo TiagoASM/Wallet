@@ -6,4 +6,7 @@ public static class EventHeaders
     public const string EventType = "event-type";
     public const string EventId = "event-id";
     public const string CorrelationId = "correlation-id";
+
+    /// <summary>Added to dead-lettered messages: why the consumer gave up on them.</summary>
+    public const string DeadLetterReason = "dlq-reason";
 }

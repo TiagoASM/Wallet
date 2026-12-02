@@ -13,4 +13,8 @@
     <ProjectReference Include="../../Wallet.Contracts/Wallet.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Wallet.Messaging.UnitTests" />
+  </ItemGroup>
+
 </Project>
