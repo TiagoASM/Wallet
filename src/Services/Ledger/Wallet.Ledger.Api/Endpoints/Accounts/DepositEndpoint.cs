@@ -1,6 +1,8 @@
 using Wallet.Ledger.Application.Accounts.Deposit;
 using Wallet.SharedKernel.Messaging;
+using Microsoft.AspNetCore.Mvc;
 using Wallet.Web;
+using Wallet.Web.Idempotency;
 using Wallet.Web.Identity;
 
 namespace Wallet.Ledger.Api.Endpoints.Accounts;
@@ -18,6 +20,8 @@ internal sealed class DepositEndpoint : IEndpoint
         app.MapPost("/accounts/{accountId:guid}/deposits", async (
                 Guid accountId,
                 DepositRequest request,
+                // Checked by IdempotencyMiddleware; declared here so OpenAPI (and the Angular client) require it.
+                [FromHeader(Name = IdempotencyMiddleware.HeaderName)] string idempotencyKey,
                 ICommandHandler<DepositCommand, DepositResult> handler,
                 CancellationToken cancellationToken) =>
             {
@@ -26,6 +30,7 @@ internal sealed class DepositEndpoint : IEndpoint
                 return result.IsSuccess ? Results.Ok(result.Value) : ApiResults.Problem(result);
             })
             .RequireUser()
+            .RequireIdempotencyKey()
             .WithName("Deposit")
             .WithTags("Deposits (dev only)")
             .Produces<DepositResult>()

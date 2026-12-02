@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Wallet.Messaging;
+using Wallet.Web.Idempotency;
 using Wallet.Ledger.Application.Abstractions;
 using Wallet.Ledger.Infrastructure.Persistence;
 using Wallet.Ledger.Infrastructure.Persistence.Queries;
@@ -16,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IAccountQueries, AccountQueries>();
         services.AddScoped<ILedgerTransactionRepository, LedgerTransactionRepository>();
+        services.AddIdempotency<LedgerDbContext>();
 
         return services;
     }

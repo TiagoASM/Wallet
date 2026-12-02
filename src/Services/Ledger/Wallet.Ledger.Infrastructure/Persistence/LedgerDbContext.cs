@@ -5,6 +5,7 @@ using Wallet.Ledger.Domain.Transactions;
 using Wallet.Ledger.Infrastructure.Messaging;
 using Wallet.Messaging.Outbox;
 using Wallet.SharedKernel;
+using Wallet.Web.Idempotency;
 
 namespace Wallet.Ledger.Infrastructure.Persistence;
 
@@ -58,6 +59,7 @@ public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) :
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(LedgerDbContext).Assembly);
         modelBuilder.ApplyConfiguration(new OutboxMessageConfiguration());
+        modelBuilder.ApplyConfiguration(new IdempotencyRecordConfiguration());
     }
 
     // The outbox rows are added to this same SaveChanges, so they commit (or roll back) with the business change.

@@ -273,6 +273,54 @@ namespace Wallet.Ledger.Infrastructure.Persistence.Migrations
                     b.ToTable("OUTBOX_MESSAGES", "LEDGER");
                 });
 
+            modelBuilder.Entity("Wallet.Web.Idempotency.IdempotencyRecord", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(100)")
+                        .HasColumnName("USER_ID");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(100)")
+                        .HasColumnName("IDEMPOTENCY_KEY");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("COMPLETED_AT");
+
+                    b.Property<string>("ContentType")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(100)")
+                        .HasColumnName("CONTENT_TYPE");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("CREATED_AT");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(64)")
+                        .HasColumnName("REQUEST_HASH");
+
+                    b.Property<string>("ResponseBody")
+                        .HasColumnType("CLOB")
+                        .HasColumnName("RESPONSE_BODY");
+
+                    b.Property<int?>("StatusCode")
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("STATUS_CODE");
+
+                    b.HasKey("UserId", "Key");
+
+                    b.ToTable("IDEMPOTENCY_KEYS", "LEDGER");
+                });
+
             modelBuilder.Entity("Wallet.Ledger.Domain.Accounts.Hold", b =>
                 {
                     b.HasOne("Wallet.Ledger.Domain.Accounts.Account", null)

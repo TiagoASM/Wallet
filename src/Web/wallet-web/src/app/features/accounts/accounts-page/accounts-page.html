@@ -19,7 +19,7 @@
               (cancelled)="depositAccountId.set(null)"
             />
           } @else {
-            <button wlButton variant="secondary" (click)="depositAccountId.set(account.id)">Deposit</button>
+            <button wlButton variant="secondary" (click)="openDeposit(account.id)">Deposit</button>
           }
         </div>
       </wl-account-card>

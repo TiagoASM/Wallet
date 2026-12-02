@@ -42,6 +42,9 @@ export type ProblemDetails = {
 
 export type DepositData = {
     body: DepositRequest;
+    headers: {
+        'Idempotency-Key': string;
+    };
     path: {
         accountId: string;
     };
@@ -66,6 +69,10 @@ export type DepositErrors = {
      * Conflict
      */
     409: ProblemDetails;
+    /**
+     * Unprocessable Entity
+     */
+    422: ProblemDetails;
 };
 
 export type DepositError = DepositErrors[keyof DepositErrors];

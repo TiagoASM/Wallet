@@ -91,6 +91,7 @@ describe('AccountsPage', () => {
 
     const request = backend.expectOne({ method: 'POST', url: '/api/ledger/accounts/a1/deposits' });
     expect(request.request.body).toEqual({ amount: 250 });
+    expect(request.request.headers.get('Idempotency-Key')).toBeTruthy();
     request.flush({ transactionId: 't1', balance: 750, availableBalance: 750 });
     await new Promise((resolve) => setTimeout(resolve));
     TestBed.tick();
@@ -100,5 +101,50 @@ describe('AccountsPage', () => {
 
     expect(element.querySelector('wl-deposit-form')).toBeNull();
     expect(element.textContent).toContain('€750.00');
+  });
+
+  describe('idempotency key', () => {
+    async function openDepositForm() {
+      const fixture = render();
+      backend.expectOne('/api/ledger/accounts').flush([account]);
+      await fixture.whenStable();
+      const element = fixture.nativeElement as HTMLElement;
+      (element.querySelector('wl-account-card button') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      return { fixture, element };
+    }
+
+    async function submitAndFail(element: HTMLElement, amount: string, status: number): Promise<string | null> {
+      const field = element.querySelector('wl-deposit-form input') as HTMLInputElement;
+      field.value = amount;
+      field.dispatchEvent(new Event('input'));
+      (element.querySelector('wl-deposit-form button[type="submit"]') as HTMLButtonElement).click();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      const request = backend.expectOne({ method: 'POST', url: '/api/ledger/accounts/a1/deposits' });
+      request.flush({ detail: 'failed' }, { status, statusText: 'Error' });
+      await new Promise((resolve) => setTimeout(resolve));
+      // Re-render so the submit button leaves its loading state before the next submit.
+      TestBed.tick();
+      return request.request.headers.get('Idempotency-Key');
+    }
+
+    it('reuses the same key when retrying after a server error', async () => {
+      const { element } = await openDepositForm();
+
+      const first = await submitAndFail(element, '250', 503);
+      const retry = await submitAndFail(element, '250', 503);
+
+      expect(retry).toBe(first);
+    });
+
+    it('uses a new key after a final answer, so a corrected amount is a new deposit', async () => {
+      const { element } = await openDepositForm();
+
+      const first = await submitAndFail(element, '250', 404);
+      const next = await submitAndFail(element, '300', 404);
+
+      expect(next).not.toBe(first);
+    });
   });
 });
