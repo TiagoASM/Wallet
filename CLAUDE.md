@@ -261,6 +261,10 @@ aspire run
 dotnet build
 dotnet test
 
+:: Same, while aspire run is up (the running APIs lock their bin folders): build everything outside the repo
+dotnet build --artifacts-path ..\wallet-check
+dotnet test --artifacts-path ..\wallet-check
+
 :: Frontend on its own (Node >= 24.15; use npx so the project's Angular CLI is used, not a global one)
 cd src\Web\wallet-web
 npm install
@@ -358,7 +362,7 @@ Not created yet: `Wallet.Gateway`, Fraud, Cards, Notifications.
 - Before changing code, read the relevant sections of this file and the existing code in the same layer to follow the pattern.
 - After each change: `dotnet build` and `dotnet test` (and `ng test` when touching the frontend). Never mark a task as done with a failing build or failing tests.
 - Before marking any task as done:
-  1. Run `dotnet build` and confirm 0 errors.
+  1. Run `dotnet build` and confirm 0 errors (with `--artifacts-path ..\wallet-check` while `aspire run` is up, see section 6).
   2. Run `dotnet test` and confirm all tests pass.
   3. Show the actual results (number of tests passed/failed), don't just say "it passed".
   4. If anything fails, fix it and repeat. Don't hand over work with failures.
