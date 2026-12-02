@@ -54,6 +54,15 @@ internal sealed class TransferConfiguration : IEntityTypeConfiguration<Transfer>
         builder.Property(transfer => transfer.UpdatedAt)
             .HasColumnName("UPDATED_AT");
 
+        builder.Property(transfer => transfer.FailureReason)
+            .HasColumnName("FAILURE_REASON")
+            .HasMaxLength(100)
+            .IsUnicode(false);
+
+        builder.Property(transfer => transfer.FailureDescription)
+            .HasColumnName("FAILURE_DESCRIPTION")
+            .HasMaxLength(500);
+
         // The transfer history lists a user's transfers, newest first.
         builder.HasIndex(transfer => new { transfer.RequestedBy, transfer.CreatedAt })
             .HasDatabaseName("IX_TRANSFERS_REQUESTED_BY");

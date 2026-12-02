@@ -66,4 +66,90 @@ public class TransferTests
 
         Assert.Equal(TransferErrors.AmountMustBePositive, result.Error);
     }
+
+    [Fact]
+    public void MarkFundsReserved_FromPending_MovesToFundsReserved()
+    {
+        var transfer = PendingTransfer();
+        var later = Now.AddSeconds(2);
+
+        var result = transfer.MarkFundsReserved(later);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(TransferStatus.FundsReserved, transfer.Status);
+        Assert.Equal(later, transfer.UpdatedAt);
+    }
+
+    [Fact]
+    public void MarkFundsReserved_Twice_IsHarmless()
+    {
+        var transfer = PendingTransfer();
+        transfer.MarkFundsReserved(Now);
+
+        var result = transfer.MarkFundsReserved(Now);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(TransferStatus.FundsReserved, transfer.Status);
+    }
+
+    [Fact]
+    public void MarkFundsReserved_AfterFailing_IsRefused()
+    {
+        var transfer = PendingTransfer();
+        transfer.Fail("Account.InsufficientFunds", "Not enough money.", Now);
+
+        var result = transfer.MarkFundsReserved(Now);
+
+        Assert.Equal(TransferErrors.InvalidStatusTransition, result.Error);
+        Assert.Equal(TransferStatus.Failed, transfer.Status);
+    }
+
+    [Fact]
+    public void Fail_FromPending_KeepsTheReason()
+    {
+        var transfer = PendingTransfer();
+
+        var result = transfer.Fail("Account.InsufficientFunds", "Not enough money.", Now);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(TransferStatus.Failed, transfer.Status);
+        Assert.Equal("Account.InsufficientFunds", transfer.FailureReason);
+        Assert.Equal("Not enough money.", transfer.FailureDescription);
+    }
+
+    [Fact]
+    public void Fail_Twice_IsHarmless()
+    {
+        var transfer = PendingTransfer();
+        transfer.Fail("Account.InsufficientFunds", "Not enough money.", Now);
+
+        var result = transfer.Fail("Account.InsufficientFunds", "Not enough money.", Now);
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public void Fail_AfterFundsWereReserved_IsRefused()
+    {
+        var transfer = PendingTransfer();
+        transfer.MarkFundsReserved(Now);
+
+        var result = transfer.Fail("Account.InsufficientFunds", "Not enough money.", Now);
+
+        Assert.Equal(TransferErrors.InvalidStatusTransition, result.Error);
+        Assert.Null(transfer.FailureReason);
+    }
+
+    [Fact]
+    public void Fail_WithoutAReason_IsRefused()
+    {
+        var transfer = PendingTransfer();
+
+        var result = transfer.Fail(" ", "Something.", Now);
+
+        Assert.Equal(TransferErrors.FailureReasonRequired, result.Error);
+        Assert.Equal(TransferStatus.Pending, transfer.Status);
+    }
+
+    private static Transfer PendingTransfer() => Transfer.Request("alice", Source, Destination, Eur(25m), Now).Value;
 }

@@ -24,6 +24,34 @@ namespace Wallet.Payments.Infrastructure.Persistence.Migrations
 
             OracleModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Wallet.Messaging.Inbox.InboxMessage", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("EVENT_ID");
+
+                    b.Property<string>("Consumer")
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(200)")
+                        .HasColumnName("CONSUMER");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(200)")
+                        .HasColumnName("EVENT_TYPE");
+
+                    b.Property<DateTimeOffset>("ProcessedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("PROCESSED_AT");
+
+                    b.HasKey("EventId", "Consumer");
+
+                    b.ToTable("INBOX_MESSAGES", "PAYMENTS");
+                });
+
             modelBuilder.Entity("Wallet.Messaging.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -94,6 +122,17 @@ namespace Wallet.Payments.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("DestinationAccountId")
                         .HasColumnType("RAW(16)")
                         .HasColumnName("DESTINATION_ACCOUNT_ID");
+
+                    b.Property<string>("FailureDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("NVARCHAR2(500)")
+                        .HasColumnName("FAILURE_DESCRIPTION");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(100)")
+                        .HasColumnName("FAILURE_REASON");
 
                     b.Property<string>("RequestedBy")
                         .IsRequired()

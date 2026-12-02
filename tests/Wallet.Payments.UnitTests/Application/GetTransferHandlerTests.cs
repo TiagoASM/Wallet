@@ -7,7 +7,7 @@ namespace Wallet.Payments.UnitTests.Application;
 public class GetTransferHandlerTests
 {
     private static readonly TransferDto AliceTransfer = new(
-        Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), 25m, "EUR", "Pending",
+        Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), 25m, "EUR", "Pending", null, null,
         new DateTimeOffset(2026, 12, 2, 12, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 2, 12, 0, 0, TimeSpan.Zero));
 
     private readonly FakeTransferQueries _queries = new();

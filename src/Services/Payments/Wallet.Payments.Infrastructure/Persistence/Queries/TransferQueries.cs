@@ -22,6 +22,8 @@ internal sealed class TransferQueries(PaymentsDbContext context) : ITransferQuer
                 Amount = transfer.Amount.Amount,
                 transfer.Amount.Currency,
                 transfer.Status,
+                transfer.FailureReason,
+                transfer.FailureDescription,
                 transfer.CreatedAt,
                 transfer.UpdatedAt,
             })
@@ -36,6 +38,8 @@ internal sealed class TransferQueries(PaymentsDbContext context) : ITransferQuer
                 row.Amount,
                 row.Currency.Code,
                 row.Status.ToString(),
+                row.FailureReason,
+                row.FailureDescription,
                 row.CreatedAt,
                 row.UpdatedAt);
     }

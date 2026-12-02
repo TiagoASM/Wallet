@@ -1,5 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Wallet.Contracts;
+using Wallet.Contracts.Ledger;
 using Wallet.Messaging;
+using Wallet.Payments.Infrastructure.Messaging;
 using Wallet.Payments.Application.Abstractions;
 using Wallet.Payments.Infrastructure.Persistence;
 using Wallet.Payments.Infrastructure.Persistence.Queries;
@@ -24,4 +27,11 @@ public static class DependencyInjection
     /// <summary>Sends the Payments outbox to Kafka. Only for the API: the migration worker has no Kafka.</summary>
     public static IServiceCollection AddOutboxPublishing(this IServiceCollection services) =>
         services.AddOutboxPublisher<PaymentsDbContext>();
+
+    /// <summary>Reads the events Payments reacts to (Ledger's answers) from Kafka. Only for the API.</summary>
+    public static IServiceCollection AddEventConsumers(this IServiceCollection services) =>
+        services
+            .AddKafkaConsumer<PaymentsDbContext>("payments")
+            .AddEventHandler<FundsReserved, FundsReservedHandler>(Topics.FundsReserved)
+            .AddEventHandler<ReservationFailed, ReservationFailedHandler>(Topics.ReservationFailed);
 }
