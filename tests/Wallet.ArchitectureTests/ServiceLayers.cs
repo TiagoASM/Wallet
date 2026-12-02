@@ -5,7 +5,7 @@ namespace Wallet.ArchitectureTests;
 // Layers are loaded by assembly name so that layers without any types yet are still covered.
 public sealed record ServiceLayers(string Service)
 {
-    public static readonly string[] Services = ["Ledger", "Payments"];
+    public static readonly string[] Services = ["Ledger", "Payments", "Fraud"];
 
     public string DomainNamespace => $"Wallet.{Service}.Domain";
 

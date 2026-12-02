@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../src/Services/Fraud/Wallet.Fraud.Api/Wallet.Fraud.Api.csproj" />
     <ProjectReference Include="../../src/Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj" />
     <ProjectReference Include="../../src/Services/Payments/Wallet.Payments.Api/Wallet.Payments.Api.csproj" />
     <ProjectReference Include="../../src/Wallet.Contracts/Wallet.Contracts.csproj" />

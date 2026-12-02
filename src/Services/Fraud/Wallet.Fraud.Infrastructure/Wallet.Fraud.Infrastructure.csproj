@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../Wallet.Fraud.Application/Wallet.Fraud.Application.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/Wallet.Messaging/Wallet.Messaging.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/Wallet.Web/Wallet.Web.csproj" />
+  </ItemGroup>
+
+</Project>

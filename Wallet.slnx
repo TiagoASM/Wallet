@@ -29,8 +29,15 @@
     <Project Path="src/Services/Payments/Wallet.Payments.Infrastructure/Wallet.Payments.Infrastructure.csproj" />
     <Project Path="src/Services/Payments/Wallet.Payments.Api/Wallet.Payments.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Fraud/">
+    <Project Path="src/Services/Fraud/Wallet.Fraud.Domain/Wallet.Fraud.Domain.csproj" />
+    <Project Path="src/Services/Fraud/Wallet.Fraud.Application/Wallet.Fraud.Application.csproj" />
+    <Project Path="src/Services/Fraud/Wallet.Fraud.Infrastructure/Wallet.Fraud.Infrastructure.csproj" />
+    <Project Path="src/Services/Fraud/Wallet.Fraud.Api/Wallet.Fraud.Api.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Wallet.ArchitectureTests/Wallet.ArchitectureTests.csproj" />
+    <Project Path="tests/Wallet.Fraud.UnitTests/Wallet.Fraud.UnitTests.csproj" />
     <Project Path="tests/Wallet.Ledger.UnitTests/Wallet.Ledger.UnitTests.csproj" />
     <Project Path="tests/Wallet.Messaging.UnitTests/Wallet.Messaging.UnitTests.csproj" />
     <Project Path="tests/Wallet.Payments.UnitTests/Wallet.Payments.UnitTests.csproj" />
