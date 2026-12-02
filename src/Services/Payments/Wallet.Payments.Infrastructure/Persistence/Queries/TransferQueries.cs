@@ -24,6 +24,8 @@ internal sealed class TransferQueries(PaymentsDbContext context) : ITransferQuer
                 transfer.Status,
                 transfer.FailureReason,
                 transfer.FailureDescription,
+                transfer.FraudOutcome,
+                transfer.FraudScore,
                 transfer.CreatedAt,
                 transfer.UpdatedAt,
             })
@@ -40,6 +42,8 @@ internal sealed class TransferQueries(PaymentsDbContext context) : ITransferQuer
                 row.Status.ToString(),
                 row.FailureReason,
                 row.FailureDescription,
+                row.FraudOutcome?.ToString(),
+                row.FraudScore,
                 row.CreatedAt,
                 row.UpdatedAt);
     }

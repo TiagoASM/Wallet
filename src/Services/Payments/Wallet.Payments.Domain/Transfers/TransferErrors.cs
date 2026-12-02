@@ -22,6 +22,9 @@ public static class TransferErrors
     public static readonly Error InvalidStatusTransition =
         Error.Conflict("Transfer.InvalidStatusTransition", "The transfer is not in a state that allows this change.");
 
+    public static readonly Error FraudAlreadyDecided =
+        Error.Conflict("Transfer.FraudAlreadyDecided", "Fraud already gave a different decision for this transfer.");
+
     public static readonly Error FailureReasonRequired =
         Error.Validation("Transfer.FailureReasonRequired", "A failed transfer must say why it failed.");
 }

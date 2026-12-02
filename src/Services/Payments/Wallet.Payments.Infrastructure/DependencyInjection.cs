@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Wallet.Contracts;
+using Wallet.Contracts.Fraud;
 using Wallet.Contracts.Ledger;
 using Wallet.Messaging;
 using Wallet.Payments.Infrastructure.Messaging;
@@ -33,5 +34,6 @@ public static class DependencyInjection
         services
             .AddKafkaConsumer<PaymentsDbContext>("payments")
             .AddEventHandler<FundsReserved, FundsReservedHandler>(Topics.FundsReserved)
-            .AddEventHandler<ReservationFailed, ReservationFailedHandler>(Topics.ReservationFailed);
+            .AddEventHandler<ReservationFailed, ReservationFailedHandler>(Topics.ReservationFailed)
+            .AddEventHandler<FraudDecided, FraudDecidedHandler>(Topics.FraudDecided);
 }

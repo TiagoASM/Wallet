@@ -134,6 +134,16 @@ namespace Wallet.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("VARCHAR2(100)")
                         .HasColumnName("FAILURE_REASON");
 
+                    b.Property<string>("FraudOutcome")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(20)")
+                        .HasColumnName("FRAUD_OUTCOME");
+
+                    b.Property<int?>("FraudScore")
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("FRAUD_SCORE");
+
                     b.Property<string>("RequestedBy")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -155,6 +165,11 @@ namespace Wallet.Payments.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
                         .HasColumnName("UPDATED_AT");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("NUMBER(19)")
+                        .HasColumnName("VERSION");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "Wallet.Payments.Domain.Transfers.Transfer.Amount#Money", b1 =>
                         {

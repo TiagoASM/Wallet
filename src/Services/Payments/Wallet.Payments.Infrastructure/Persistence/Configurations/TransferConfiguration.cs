@@ -63,6 +63,21 @@ internal sealed class TransferConfiguration : IEntityTypeConfiguration<Transfer>
             .HasColumnName("FAILURE_DESCRIPTION")
             .HasMaxLength(500);
 
+        builder.Property(transfer => transfer.FraudOutcome)
+            .HasColumnName("FRAUD_OUTCOME")
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .IsUnicode(false);
+
+        builder.Property(transfer => transfer.FraudScore)
+            .HasColumnName("FRAUD_SCORE");
+
+        // Optimistic concurrency: PaymentsDbContext increments VERSION on every change, and the UPDATE only succeeds
+        // if nobody changed the transfer in the meantime (e.g. Ledger's answer and Fraud's decision at the same time).
+        builder.Property<long>(PaymentsDbContext.TransferVersionProperty)
+            .HasColumnName("VERSION")
+            .IsConcurrencyToken();
+
         // The transfer history lists a user's transfers, newest first.
         builder.HasIndex(transfer => new { transfer.RequestedBy, transfer.CreatedAt })
             .HasDatabaseName("IX_TRANSFERS_REQUESTED_BY");

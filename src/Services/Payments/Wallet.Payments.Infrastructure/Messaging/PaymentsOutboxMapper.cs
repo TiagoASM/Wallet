@@ -8,7 +8,8 @@ namespace Wallet.Payments.Infrastructure.Messaging;
 
 /// <summary>
 /// Decides which domain events leave Payments and what they look like outside. Domain events not listed here
-/// stay internal. The key is the source account id, so the events of one account stay in order.
+/// stay internal. The key is the source account id, so the events of one account stay in order. Every event of a
+/// transfer's saga uses the transfer id as correlation id, so the whole flow can be traced.
 /// </summary>
 internal static class PaymentsOutboxMapper
 {
@@ -20,7 +21,6 @@ internal static class PaymentsOutboxMapper
             new IntegrationEvents.TransferRequested
             {
                 OccurredAt = requested.OccurredAt,
-                // Every event of this transfer's saga carries its id, so the whole flow can be traced.
                 CorrelationId = requested.TransferId.Value,
                 TransferId = requested.TransferId.Value,
                 RequestedBy = requested.RequestedBy,
@@ -29,6 +29,32 @@ internal static class PaymentsOutboxMapper
                 Amount = requested.Amount.Amount,
                 Currency = requested.Amount.Currency.Code,
             }),
+
+        DomainEvents.SettlementRequested settle => OutboxMessage.From(
+            Topics.SettleRequested,
+            settle.SourceAccountId.ToString(),
+            new IntegrationEvents.SettleRequested
+            {
+                OccurredAt = settle.OccurredAt,
+                CorrelationId = settle.TransferId.Value,
+                TransferId = settle.TransferId.Value,
+                SourceAccountId = settle.SourceAccountId,
+                DestinationAccountId = settle.DestinationAccountId,
+                Amount = settle.Amount.Amount,
+                Currency = settle.Amount.Currency.Code,
+            }),
+
+        DomainEvents.ReleaseRequested release => OutboxMessage.From(
+            Topics.ReleaseRequested,
+            release.SourceAccountId.ToString(),
+            new IntegrationEvents.ReleaseRequested
+            {
+                OccurredAt = release.OccurredAt,
+                CorrelationId = release.TransferId.Value,
+                TransferId = release.TransferId.Value,
+                SourceAccountId = release.SourceAccountId,
+            }),
+
         _ => null,
     };
 }

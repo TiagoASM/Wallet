@@ -13,10 +13,13 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
 {
     public const string Schema = "PAYMENTS";
 
+    internal const string TransferVersionProperty = "Version";
+
     public DbSet<Transfer> Transfers => Set<Transfer>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        IncrementVersionOfChangedTransfers();
         var aggregates = MoveDomainEventsToOutbox();
         var result = base.SaveChanges(acceptAllChangesOnSuccess);
         ClearDomainEvents(aggregates);
@@ -25,6 +28,9 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        // A DbUpdateConcurrencyException is left to bubble up: only Kafka handlers change transfers, and the
+        // consumer retries the message with a fresh DbContext, which then sees the other change.
+        IncrementVersionOfChangedTransfers();
         var aggregates = MoveDomainEventsToOutbox();
         var result = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         ClearDomainEvents(aggregates);
@@ -55,6 +61,15 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
 
         Set<OutboxMessage>().AddRange(outboxMessages);
         return aggregates;
+    }
+
+    private void IncrementVersionOfChangedTransfers()
+    {
+        foreach (var transfer in ChangeTracker.Entries<Transfer>().Where(entry => entry.State == EntityState.Modified).ToList())
+        {
+            var version = transfer.Property<long>(TransferVersionProperty);
+            version.CurrentValue = version.OriginalValue + 1;
+        }
     }
 
     // Cleared only after a successful save; a failed save leaves the events so nothing is silently lost.

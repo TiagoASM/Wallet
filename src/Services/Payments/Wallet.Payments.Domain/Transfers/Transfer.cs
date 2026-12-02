@@ -50,6 +50,12 @@ public sealed class Transfer : AggregateRoot<TransferId>
     /// <summary>Human-readable explanation of <see cref="FailureReason"/>, shown to the user.</summary>
     public string? FailureDescription { get; private set; }
 
+    /// <summary>Fraud's verdict, once it arrived; it may arrive before or after the hold.</summary>
+    public FraudOutcome? FraudOutcome { get; private set; }
+
+    /// <summary>Fraud's risk score (0 to 100), once it arrived.</summary>
+    public int? FraudScore { get; private set; }
+
     public static Result<Transfer> Request(
         string requestedBy, Guid sourceAccountId, Guid destinationAccountId, Money amount, DateTimeOffset now)
     {
@@ -80,10 +86,14 @@ public sealed class Transfer : AggregateRoot<TransferId>
         return transfer;
     }
 
-    /// <summary>Ledger placed the hold. Repeating it is harmless, because Kafka may deliver the answer twice.</summary>
+    /// <summary>
+    /// Ledger placed the hold. If Fraud already decided (Ledger and Fraud work in parallel, so either answer may come
+    /// first), the decision is acted on now. Repeating it is harmless, because Kafka may deliver the answer twice.
+    /// </summary>
     public Result MarkFundsReserved(DateTimeOffset now)
     {
-        if (Status == TransferStatus.FundsReserved)
+        if (Status is TransferStatus.FundsReserved or TransferStatus.FraudApproved or TransferStatus.FraudReview
+            or TransferStatus.FraudRejected or TransferStatus.Settled or TransferStatus.Released)
         {
             return Result.Success();
         }
@@ -95,7 +105,50 @@ public sealed class Transfer : AggregateRoot<TransferId>
 
         Status = TransferStatus.FundsReserved;
         UpdatedAt = now;
+        ActOnFraudOutcome(now);
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Fraud decided. With the hold in place the transfer moves on at once: Approved asks Ledger to settle, Rejected
+    /// asks Ledger to release the hold, Review waits for an analyst. Before the hold the verdict is only kept;
+    /// after a failed reservation there is nothing to undo. The same verdict again is harmless.
+    /// </summary>
+    public Result RecordFraudDecision(FraudOutcome outcome, int score, DateTimeOffset now)
+    {
+        if (FraudOutcome is not null)
+        {
+            return FraudOutcome == outcome ? Result.Success() : Result.Failure(TransferErrors.FraudAlreadyDecided);
+        }
+
+        FraudOutcome = outcome;
+        FraudScore = score;
+        UpdatedAt = now;
+
+        if (Status == TransferStatus.FundsReserved)
+        {
+            ActOnFraudOutcome(now);
+        }
+
+        return Result.Success();
+    }
+
+    private void ActOnFraudOutcome(DateTimeOffset now)
+    {
+        switch (FraudOutcome)
+        {
+            case Transfers.FraudOutcome.Approved:
+                Status = TransferStatus.FraudApproved;
+                Raise(new SettlementRequested(Id, SourceAccountId, DestinationAccountId, Amount, now));
+                break;
+            case Transfers.FraudOutcome.Rejected:
+                Status = TransferStatus.FraudRejected;
+                Raise(new ReleaseRequested(Id, SourceAccountId, now));
+                break;
+            case Transfers.FraudOutcome.Review:
+                Status = TransferStatus.FraudReview;
+                break;
+        }
     }
 
     /// <summary>

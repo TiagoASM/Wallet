@@ -1,5 +1,6 @@
 using Wallet.Payments.Application.Transfers.FailTransfer;
 using Wallet.Payments.Application.Transfers.MarkFundsReserved;
+using Wallet.Payments.Application.Transfers.RecordFraudDecision;
 using Wallet.Payments.Domain.Transfers;
 using Wallet.SharedKernel;
 
@@ -50,6 +51,29 @@ public class LedgerAnswerHandlerTests
         Assert.Equal(TransferStatus.Failed, _transfer.Status);
         Assert.Equal("Account.InsufficientFunds", _transfer.FailureReason);
         Assert.Equal(1, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task RecordFraudDecision_StoresTheVerdictAndSaves()
+    {
+        _transfer.MarkFundsReserved(Now);
+
+        var result = await new RecordFraudDecisionHandler(_transfers, _unitOfWork, new FixedTimeProvider(Now))
+            .Handle(new RecordFraudDecisionCommand(_transfer.Id.Value, FraudOutcome.Approved, 0), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(TransferStatus.FraudApproved, _transfer.Status);
+        Assert.Equal(1, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task RecordFraudDecision_UnknownTransfer_FailsAndSavesNothing()
+    {
+        var result = await new RecordFraudDecisionHandler(_transfers, _unitOfWork, new FixedTimeProvider(Now))
+            .Handle(new RecordFraudDecisionCommand(Guid.CreateVersion7(), FraudOutcome.Approved, 0), TestContext.Current.CancellationToken);
+
+        Assert.Equal(TransferErrors.NotFound, result.Error);
+        Assert.Equal(0, _unitOfWork.SaveCount);
     }
 
     [Fact]
