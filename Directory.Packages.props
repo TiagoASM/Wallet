@@ -40,6 +40,10 @@
     <PackageVersion Include="Oracle.EntityFrameworkCore" Version="10.23.26400" />
   </ItemGroup>
 
+  <ItemGroup Label="Messaging">
+    <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Testing">
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />

@@ -12,6 +12,7 @@
     <Project Path="src/Wallet.ServiceDefaults/Wallet.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/Wallet.Messaging/Wallet.Messaging.csproj" />
     <Project Path="src/BuildingBlocks/Wallet.SharedKernel/Wallet.SharedKernel.csproj" />
     <Project Path="src/BuildingBlocks/Wallet.Web/Wallet.Web.csproj" />
   </Folder>
@@ -31,6 +32,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Wallet.ArchitectureTests/Wallet.ArchitectureTests.csproj" />
     <Project Path="tests/Wallet.Ledger.UnitTests/Wallet.Ledger.UnitTests.csproj" />
+    <Project Path="tests/Wallet.Messaging.UnitTests/Wallet.Messaging.UnitTests.csproj" />
     <Project Path="tests/Wallet.SharedKernel.UnitTests/Wallet.SharedKernel.UnitTests.csproj" />
     <Project Path="tests/Wallet.Web.UnitTests/Wallet.Web.UnitTests.csproj" />
   </Folder>
