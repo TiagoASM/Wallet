@@ -216,6 +216,34 @@ namespace Wallet.Ledger.Infrastructure.Persistence.Migrations
                     b.ToTable("POSTINGS", "LEDGER");
                 });
 
+            modelBuilder.Entity("Wallet.Messaging.Inbox.InboxMessage", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("EVENT_ID");
+
+                    b.Property<string>("Consumer")
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(200)")
+                        .HasColumnName("CONSUMER");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(200)")
+                        .HasColumnName("EVENT_TYPE");
+
+                    b.Property<DateTimeOffset>("ProcessedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("PROCESSED_AT");
+
+                    b.HasKey("EventId", "Consumer");
+
+                    b.ToTable("INBOX_MESSAGES", "LEDGER");
+                });
+
             modelBuilder.Entity("Wallet.Messaging.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")

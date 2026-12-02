@@ -3,6 +3,7 @@ using Wallet.Ledger.Application.Abstractions;
 using Wallet.Ledger.Domain.Accounts;
 using Wallet.Ledger.Domain.Transactions;
 using Wallet.Ledger.Infrastructure.Messaging;
+using Wallet.Messaging.Inbox;
 using Wallet.Messaging.Outbox;
 using Wallet.SharedKernel;
 using Wallet.Web.Idempotency;
@@ -59,6 +60,7 @@ public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) :
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(LedgerDbContext).Assembly);
         modelBuilder.ApplyConfiguration(new OutboxMessageConfiguration());
+        modelBuilder.ApplyConfiguration(new InboxMessageConfiguration());
         modelBuilder.ApplyConfiguration(new IdempotencyRecordConfiguration());
     }
 

@@ -87,7 +87,7 @@ public sealed class Account : AggregateRoot<AccountId>
         }
 
         _holds.Add(Hold.Place(reference, amount, now));
-        Raise(new FundsReserved(Id, reference, amount));
+        Raise(new FundsReserved(Id, reference, amount, now));
 
         return Result.Success();
     }

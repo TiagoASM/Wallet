@@ -1,8 +1,9 @@
 using Wallet.Contracts;
 using Wallet.Messaging.Outbox;
 using Wallet.SharedKernel;
-using DomainEvents = Wallet.Ledger.Domain.Transactions;
+using AccountEvents = Wallet.Ledger.Domain.Accounts;
 using IntegrationEvents = Wallet.Contracts.Ledger;
+using TransactionEvents = Wallet.Ledger.Domain.Transactions;
 
 namespace Wallet.Ledger.Infrastructure.Messaging;
 
@@ -14,7 +15,7 @@ internal static class LedgerOutboxMapper
 {
     public static OutboxMessage? ToOutboxMessage(IDomainEvent domainEvent) => domainEvent switch
     {
-        DomainEvents.FundsDeposited deposited => OutboxMessage.From(
+        TransactionEvents.FundsDeposited deposited => OutboxMessage.From(
             Topics.FundsDeposited,
             deposited.AccountId.Value.ToString(),
             new IntegrationEvents.FundsDeposited
@@ -28,6 +29,21 @@ internal static class LedgerOutboxMapper
                 Amount = deposited.Amount.Amount,
                 Currency = deposited.Amount.Currency.Code,
             }),
+
+        // Holds are only placed for transfers so far, so the hold reference is the transfer id.
+        AccountEvents.FundsReserved reserved => OutboxMessage.From(
+            Topics.FundsReserved,
+            reserved.AccountId.Value.ToString(),
+            new IntegrationEvents.FundsReserved
+            {
+                OccurredAt = reserved.OccurredAt,
+                CorrelationId = reserved.Reference,
+                TransferId = reserved.Reference,
+                AccountId = reserved.AccountId.Value,
+                Amount = reserved.Amount.Amount,
+                Currency = reserved.Amount.Currency.Code,
+            }),
+
         _ => null,
     };
 }
