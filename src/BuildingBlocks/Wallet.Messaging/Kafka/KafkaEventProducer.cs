@@ -18,6 +18,8 @@ internal sealed class KafkaEventProducer : IEventProducer, IDisposable
             Acks = Acks.All,
             // Internal retries cannot write the same message twice or change the order within a partition.
             EnableIdempotence = true,
+            // Give up after 30 s (default is 5 min) so the outbox worker records the failure and retries.
+            MessageTimeoutMs = 30_000,
         };
 
         _producer = new ProducerBuilder<string, string>(config).Build();

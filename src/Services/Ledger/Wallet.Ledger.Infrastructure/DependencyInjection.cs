@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Wallet.Messaging;
 using Wallet.Ledger.Application.Abstractions;
 using Wallet.Ledger.Infrastructure.Persistence;
 using Wallet.Ledger.Infrastructure.Persistence.Queries;
@@ -18,4 +19,8 @@ public static class DependencyInjection
 
         return services;
     }
+
+    /// <summary>Sends the Ledger outbox to Kafka. Only for the API: the migration worker has no Kafka.</summary>
+    public static IServiceCollection AddOutboxPublishing(this IServiceCollection services) =>
+        services.AddOutboxPublisher<LedgerDbContext>();
 }

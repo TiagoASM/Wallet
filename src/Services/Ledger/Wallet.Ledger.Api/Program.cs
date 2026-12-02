@@ -17,6 +17,7 @@ builder.Services.AddHandlers(typeof(OpenAccountCommand).Assembly);
 builder.Services.AddInfrastructure(
     builder.Configuration.GetConnectionString("wallet-db")
         ?? throw new InvalidOperationException("Connection string 'wallet-db' is missing."));
+builder.Services.AddOutboxPublishing();
 
 var app = builder.Build();
 

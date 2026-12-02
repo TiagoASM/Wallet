@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Wallet.Ledger.Application/Wallet.Ledger.Application.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/Wallet.Messaging/Wallet.Messaging.csproj" />
   </ItemGroup>
 
 </Project>

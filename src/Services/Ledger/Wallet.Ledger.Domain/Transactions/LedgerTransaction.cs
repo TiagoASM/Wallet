@@ -78,7 +78,8 @@ public sealed class LedgerTransaction : AggregateRoot<LedgerTransactionId>
         }
 
         var transaction = postingResult.Value;
-        transaction.Raise(new FundsDeposited(transaction.Id, destination.Id, amount));
+        // Customer accounts always have an owner (enforced by Account.Open), and only customers receive deposits.
+        transaction.Raise(new FundsDeposited(transaction.Id, destination.Id, destination.OwnerId!, amount, now));
 
         return transaction;
     }

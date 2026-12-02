@@ -4,6 +4,7 @@ namespace Wallet.Contracts;
 public static class Topics
 {
     public const string TransfersRequested = "transfers.requested";
+    public const string FundsDeposited = "ledger.funds-deposited";
     public const string FundsReserved = "ledger.funds-reserved";
     public const string ReservationFailed = "ledger.reservation-failed";
     public const string FraudDecided = "fraud.decided";

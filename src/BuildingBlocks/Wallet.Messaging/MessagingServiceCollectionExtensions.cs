@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Wallet.Messaging.Kafka;
+using Wallet.Messaging.Outbox;
 
 namespace Wallet.Messaging;
 
@@ -12,6 +14,18 @@ public static class MessagingServiceCollectionExtensions
         services.AddKafkaOptions();
         // One producer per app: it is thread-safe and keeps its connections open.
         services.AddSingleton<IEventProducer, KafkaEventProducer>();
+        return services;
+    }
+
+    /// <summary>
+    /// Publishes the outbox of <typeparamref name="TDbContext"/> to Kafka in the background.
+    /// Register in the API only (not in the migration worker). Needs a <see cref="TimeProvider"/>.
+    /// </summary>
+    public static IServiceCollection AddOutboxPublisher<TDbContext>(this IServiceCollection services)
+        where TDbContext : DbContext
+    {
+        services.AddKafkaProducer();
+        services.AddHostedService<OutboxPublisher<TDbContext>>();
         return services;
     }
 

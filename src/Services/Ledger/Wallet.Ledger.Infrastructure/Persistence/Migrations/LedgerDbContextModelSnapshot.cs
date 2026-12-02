@@ -216,6 +216,63 @@ namespace Wallet.Ledger.Infrastructure.Persistence.Migrations
                     b.ToTable("POSTINGS", "LEDGER");
                 });
 
+            modelBuilder.Entity("Wallet.Messaging.Outbox.OutboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ID");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("NUMBER(10)")
+                        .HasColumnName("ATTEMPTS");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(100)")
+                        .HasColumnName("MESSAGE_KEY");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("NVARCHAR2(2000)")
+                        .HasColumnName("LAST_ERROR");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("OCCURRED_AT");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("CLOB")
+                        .HasColumnName("PAYLOAD");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE")
+                        .HasColumnName("PROCESSED_AT");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(200)")
+                        .HasColumnName("TOPIC");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(200)")
+                        .HasColumnName("TYPE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProcessedAt", "OccurredAt")
+                        .HasDatabaseName("IX_OUTBOX_MESSAGES_PENDING");
+
+                    b.ToTable("OUTBOX_MESSAGES", "LEDGER");
+                });
+
             modelBuilder.Entity("Wallet.Ledger.Domain.Accounts.Hold", b =>
                 {
                     b.HasOne("Wallet.Ledger.Domain.Accounts.Account", null)

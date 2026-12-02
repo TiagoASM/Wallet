@@ -20,6 +20,9 @@ public class LedgerTransactionTests
         AssertBalanced(result.Value);
         var deposited = Assert.IsType<FundsDeposited>(Assert.Single(result.Value.DomainEvents));
         Assert.Equal(customer.Id, deposited.AccountId);
+        Assert.Equal(customer.OwnerId, deposited.OwnerId);
+        Assert.Equal(Eur(250m), deposited.Amount);
+        Assert.Equal(Now, deposited.OccurredAt);
     }
 
     [Fact]

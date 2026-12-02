@@ -3,7 +3,12 @@ using Wallet.SharedKernel;
 
 namespace Wallet.Ledger.Domain.Transactions;
 
-public sealed record FundsDeposited(LedgerTransactionId TransactionId, AccountId AccountId, Money Amount) : IDomainEvent;
+public sealed record FundsDeposited(
+    LedgerTransactionId TransactionId,
+    AccountId AccountId,
+    string OwnerId,
+    Money Amount,
+    DateTimeOffset OccurredAt) : IDomainEvent;
 
 public sealed record TransferSettled(
     LedgerTransactionId TransactionId,

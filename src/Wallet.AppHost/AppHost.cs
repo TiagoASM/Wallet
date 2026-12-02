@@ -19,7 +19,7 @@ var migrations = builder.AddDotnetProject("migrations", "../Wallet.MigrationServ
     .WaitFor(walletDatabase);
 
 // Event bus between services. Kafka UI (fixed port 8085) shows topics and messages while developing.
-builder.AddKafka("kafka", port: 9092)
+var kafka = builder.AddKafka("kafka", port: 9092)
     .WithLifetime(ContainerLifetime.Persistent)
     .WithDataVolume("wallet-kafka-data")
     .WithKafkaUI(kafkaUi => kafkaUi
@@ -31,8 +31,11 @@ builder.AddRedis("redis", port: 6379)
     .WithLifetime(ContainerLifetime.Persistent)
     .WithDataVolume("wallet-redis-data");
 
+// Ledger publishes its outbox to Kafka, so it gets the broker address and starts once Kafka is healthy.
 var ledgerApi = builder.AddDotnetProject("ledger-api", "../Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj")
     .WithReference(walletDatabase)
+    .WithReference(kafka)
+    .WaitFor(kafka)
     .WaitForCompletion(migrations);
 
 builder.AddDotnetProject("payments-api", "../Services/Payments/Wallet.Payments.Api/Wallet.Payments.Api.csproj")
