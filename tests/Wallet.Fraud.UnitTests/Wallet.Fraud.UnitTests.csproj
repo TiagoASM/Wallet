@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/Services/Fraud/Wallet.Fraud.Application/Wallet.Fraud.Application.csproj" />
+    <ProjectReference Include="../../src/Services/Fraud/Wallet.Fraud.Infrastructure/Wallet.Fraud.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

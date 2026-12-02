@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Oracle.ManagedDataAccess.Client;
 using Wallet.Ledger.Infrastructure.Persistence;
 using Wallet.Payments.Infrastructure.Persistence;
+using Wallet.Fraud.Infrastructure.Persistence;
 
 namespace Wallet.MigrationService;
 
@@ -80,5 +81,9 @@ internal sealed class Worker(
         var payments = scope.ServiceProvider.GetRequiredService<PaymentsDbContext>();
         await payments.Database.MigrateAsync(stoppingToken);
         logger.LogInformation("Payments migrations applied.");
+
+        var fraud = scope.ServiceProvider.GetRequiredService<FraudDbContext>();
+        await fraud.Database.MigrateAsync(stoppingToken);
+        logger.LogInformation("Fraud migrations applied.");
     }
 }

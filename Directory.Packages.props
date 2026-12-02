@@ -42,6 +42,7 @@
 
   <ItemGroup Label="Messaging">
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
+    <PackageVersion Include="StackExchange.Redis" Version="2.13.17" />
   </ItemGroup>
 
   <ItemGroup Label="Testing">

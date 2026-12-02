@@ -27,7 +27,7 @@ var kafka = builder.AddKafka("kafka", port: 9092)
         .WithLifetime(ContainerLifetime.Persistent));
 
 // Fraud counters (velocity, daily limit, known beneficiaries). Password is generated like Oracle's.
-builder.AddRedis("redis", port: 6379)
+var redis = builder.AddRedis("redis", port: 6379)
     .WithLifetime(ContainerLifetime.Persistent)
     .WithDataVolume("wallet-redis-data");
 
@@ -43,6 +43,15 @@ builder.AddDotnetProject("payments-api", "../Services/Payments/Wallet.Payments.A
     .WithReference(walletDatabase)
     .WithReference(kafka)
     .WaitFor(kafka)
+    .WaitForCompletion(migrations);
+
+// Fraud scores every requested transfer with counters in Redis and publishes fraud.decided through its outbox.
+builder.AddDotnetProject("fraud-api", "../Services/Fraud/Wallet.Fraud.Api/Wallet.Fraud.Api.csproj")
+    .WithReference(walletDatabase)
+    .WithReference(kafka)
+    .WithReference(redis)
+    .WaitFor(kafka)
+    .WaitFor(redis)
     .WaitForCompletion(migrations);
 
 // ng serve does not read a PORT variable, so the dev server keeps its fixed port.

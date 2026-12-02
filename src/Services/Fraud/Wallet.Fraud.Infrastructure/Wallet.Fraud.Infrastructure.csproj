@@ -1,6 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Oracle.EntityFrameworkCore" />
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../Wallet.Fraud.Application/Wallet.Fraud.Application.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/Wallet.Messaging/Wallet.Messaging.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/Wallet.Web/Wallet.Web.csproj" />

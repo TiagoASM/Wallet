@@ -79,7 +79,8 @@ public sealed class FraudDecision : AggregateRoot<Guid>
 
         var decision = new FraudDecision(
             transferId, requestedBy, sourceAccountId, destinationAccountId, amount, assessment, now);
-        decision.Raise(new FraudDecided(transferId, assessment.Outcome, assessment.Score, assessment.Reasons, now));
+        decision.Raise(new FraudDecided(
+            transferId, sourceAccountId, assessment.Outcome, assessment.Score, assessment.Reasons, now));
 
         return decision;
     }
