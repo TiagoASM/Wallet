@@ -27,7 +27,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseExceptionHandler();
+app.UseApiExceptionHandler();
 app.UseHttpsRedirection();
 app.UseIdempotency();
 
