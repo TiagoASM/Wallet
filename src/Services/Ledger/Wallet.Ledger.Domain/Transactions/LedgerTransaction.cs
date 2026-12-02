@@ -121,7 +121,7 @@ public sealed class LedgerTransaction : AggregateRoot<LedgerTransactionId>
         }
 
         var transaction = postingResult.Value;
-        transaction.Raise(new TransferSettled(transaction.Id, reference, source.Id, destination.Id, hold.Amount));
+        transaction.Raise(new TransferSettled(transaction.Id, reference, source.Id, destination.Id, hold.Amount, now));
 
         return transaction;
     }

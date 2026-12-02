@@ -133,6 +133,31 @@ public sealed class Transfer : AggregateRoot<TransferId>
         return Result.Success();
     }
 
+    /// <summary>Ledger moved the money. Final. Repeating it is harmless.</summary>
+    public Result MarkSettled(DateTimeOffset now) =>
+        MoveToFinal(from: TransferStatus.FraudApproved, to: TransferStatus.Settled, now);
+
+    /// <summary>Ledger released the hold of a rejected transfer; no money moved. Final. Repeating it is harmless.</summary>
+    public Result MarkReleased(DateTimeOffset now) =>
+        MoveToFinal(from: TransferStatus.FraudRejected, to: TransferStatus.Released, now);
+
+    private Result MoveToFinal(TransferStatus from, TransferStatus to, DateTimeOffset now)
+    {
+        if (Status == to)
+        {
+            return Result.Success();
+        }
+
+        if (Status != from)
+        {
+            return Result.Failure(TransferErrors.InvalidStatusTransition);
+        }
+
+        Status = to;
+        UpdatedAt = now;
+        return Result.Success();
+    }
+
     private void ActOnFraudOutcome(DateTimeOffset now)
     {
         switch (FraudOutcome)

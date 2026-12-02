@@ -33,5 +33,7 @@ public static class DependencyInjection
     public static IServiceCollection AddEventConsumers(this IServiceCollection services) =>
         services
             .AddKafkaConsumer<LedgerDbContext>("ledger")
-            .AddEventHandler<TransferRequested, TransferRequestedHandler>(Topics.TransfersRequested);
+            .AddEventHandler<TransferRequested, TransferRequestedHandler>(Topics.TransfersRequested)
+            .AddEventHandler<SettleRequested, SettleRequestedHandler>(Topics.SettleRequested)
+            .AddEventHandler<ReleaseRequested, ReleaseRequestedHandler>(Topics.ReleaseRequested);
 }

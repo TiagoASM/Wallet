@@ -115,6 +115,42 @@ public class TransferFraudDecisionTests
     }
 
     [Fact]
+    public void ApprovedTransfer_EndsSettled()
+    {
+        var transfer = NewTransfer();
+        transfer.MarkFundsReserved(Now);
+        transfer.RecordFraudDecision(FraudOutcome.Approved, 0, Now);
+
+        Assert.True(transfer.MarkSettled(Now).IsSuccess);
+        Assert.True(transfer.MarkSettled(Now).IsSuccess);
+        Assert.Equal(TransferStatus.Settled, transfer.Status);
+    }
+
+    [Fact]
+    public void RejectedTransfer_EndsReleased()
+    {
+        var transfer = NewTransfer();
+        transfer.MarkFundsReserved(Now);
+        transfer.RecordFraudDecision(FraudOutcome.Rejected, 100, Now);
+
+        Assert.True(transfer.MarkReleased(Now).IsSuccess);
+        Assert.True(transfer.MarkReleased(Now).IsSuccess);
+        Assert.Equal(TransferStatus.Released, transfer.Status);
+    }
+
+    [Fact]
+    public void Settled_WithoutFraudApproval_IsRefused()
+    {
+        var transfer = NewTransfer();
+        transfer.MarkFundsReserved(Now);
+        transfer.RecordFraudDecision(FraudOutcome.Review, 70, Now);
+
+        Assert.Equal(TransferErrors.InvalidStatusTransition, transfer.MarkSettled(Now).Error);
+        Assert.Equal(TransferErrors.InvalidStatusTransition, transfer.MarkReleased(Now).Error);
+        Assert.Equal(TransferStatus.FraudReview, transfer.Status);
+    }
+
+    [Fact]
     public void DifferentDecision_IsRefused()
     {
         var transfer = NewTransfer();

@@ -15,4 +15,5 @@ public sealed record TransferSettled(
     Guid Reference,
     AccountId SourceAccountId,
     AccountId DestinationAccountId,
-    Money Amount) : IDomainEvent;
+    Money Amount,
+    DateTimeOffset OccurredAt) : IDomainEvent;

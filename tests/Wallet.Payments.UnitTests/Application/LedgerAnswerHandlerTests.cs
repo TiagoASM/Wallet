@@ -1,3 +1,4 @@
+using Wallet.Payments.Application.Transfers.CompleteTransfer;
 using Wallet.Payments.Application.Transfers.FailTransfer;
 using Wallet.Payments.Application.Transfers.MarkFundsReserved;
 using Wallet.Payments.Application.Transfers.RecordFraudDecision;
@@ -73,6 +74,33 @@ public class LedgerAnswerHandlerTests
             .Handle(new RecordFraudDecisionCommand(Guid.CreateVersion7(), FraudOutcome.Approved, 0), TestContext.Current.CancellationToken);
 
         Assert.Equal(TransferErrors.NotFound, result.Error);
+        Assert.Equal(0, _unitOfWork.SaveCount);
+    }
+
+    [Theory]
+    [InlineData(FraudOutcome.Approved, TransferCompletion.Settled, TransferStatus.Settled)]
+    [InlineData(FraudOutcome.Rejected, TransferCompletion.Released, TransferStatus.Released)]
+    public async Task CompleteTransfer_MovesToTheFinalStateAndSaves(
+        FraudOutcome outcome, TransferCompletion completion, TransferStatus expected)
+    {
+        _transfer.MarkFundsReserved(Now);
+        _transfer.RecordFraudDecision(outcome, 0, Now);
+
+        var result = await new CompleteTransferHandler(_transfers, _unitOfWork, new FixedTimeProvider(Now))
+            .Handle(new CompleteTransferCommand(_transfer.Id.Value, completion), TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(expected, _transfer.Status);
+        Assert.Equal(1, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public async Task CompleteTransfer_StillPending_FailsAndSavesNothing()
+    {
+        var result = await new CompleteTransferHandler(_transfers, _unitOfWork, new FixedTimeProvider(Now))
+            .Handle(new CompleteTransferCommand(_transfer.Id.Value, TransferCompletion.Settled), TestContext.Current.CancellationToken);
+
+        Assert.Equal(TransferErrors.InvalidStatusTransition, result.Error);
         Assert.Equal(0, _unitOfWork.SaveCount);
     }
 

@@ -44,6 +44,34 @@ internal static class LedgerOutboxMapper
                 Currency = reserved.Amount.Currency.Code,
             }),
 
+        TransactionEvents.TransferSettled settled => OutboxMessage.From(
+            Topics.Settled,
+            settled.SourceAccountId.Value.ToString(),
+            new IntegrationEvents.TransferSettled
+            {
+                OccurredAt = settled.OccurredAt,
+                CorrelationId = settled.Reference,
+                TransferId = settled.Reference,
+                TransactionId = settled.TransactionId.Value,
+                SourceAccountId = settled.SourceAccountId.Value,
+                DestinationAccountId = settled.DestinationAccountId.Value,
+                Amount = settled.Amount.Amount,
+                Currency = settled.Amount.Currency.Code,
+            }),
+
+        AccountEvents.HoldReleased released => OutboxMessage.From(
+            Topics.Released,
+            released.AccountId.Value.ToString(),
+            new IntegrationEvents.HoldReleased
+            {
+                OccurredAt = released.OccurredAt,
+                CorrelationId = released.Reference,
+                TransferId = released.Reference,
+                AccountId = released.AccountId.Value,
+                Amount = released.Amount.Amount,
+                Currency = released.Amount.Currency.Code,
+            }),
+
         _ => null,
     };
 }

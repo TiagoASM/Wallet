@@ -102,7 +102,7 @@ public sealed class Account : AggregateRoot<AccountId>
 
         var hold = holdResult.Value;
         hold.Release(now);
-        Raise(new HoldReleased(Id, reference, hold.Amount));
+        Raise(new HoldReleased(Id, reference, hold.Amount, now));
 
         return Result.Success();
     }

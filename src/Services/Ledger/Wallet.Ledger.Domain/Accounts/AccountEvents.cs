@@ -6,4 +6,4 @@ public sealed record AccountOpened(AccountId AccountId, AccountType Type, string
 
 public sealed record FundsReserved(AccountId AccountId, Guid Reference, Money Amount, DateTimeOffset OccurredAt) : IDomainEvent;
 
-public sealed record HoldReleased(AccountId AccountId, Guid Reference, Money Amount) : IDomainEvent;
+public sealed record HoldReleased(AccountId AccountId, Guid Reference, Money Amount, DateTimeOffset OccurredAt) : IDomainEvent;

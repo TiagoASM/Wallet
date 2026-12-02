@@ -35,5 +35,7 @@ public static class DependencyInjection
             .AddKafkaConsumer<PaymentsDbContext>("payments")
             .AddEventHandler<FundsReserved, FundsReservedHandler>(Topics.FundsReserved)
             .AddEventHandler<ReservationFailed, ReservationFailedHandler>(Topics.ReservationFailed)
-            .AddEventHandler<FraudDecided, FraudDecidedHandler>(Topics.FraudDecided);
+            .AddEventHandler<FraudDecided, FraudDecidedHandler>(Topics.FraudDecided)
+            .AddEventHandler<TransferSettled, TransferSettledHandler>(Topics.Settled)
+            .AddEventHandler<HoldReleased, HoldReleasedHandler>(Topics.Released);
 }
