@@ -1,0 +1,21 @@
+using Wallet.SharedKernel;
+
+namespace Wallet.Payments.Domain.Transfers;
+
+public static class TransferErrors
+{
+    public static readonly Error NotFound =
+        Error.NotFound("Transfer.NotFound", "The transfer does not exist.");
+
+    public static readonly Error RequesterRequired =
+        Error.Validation("Transfer.RequesterRequired", "A transfer must be requested by a user.");
+
+    public static readonly Error AccountRequired =
+        Error.Validation("Transfer.AccountRequired", "Both the source and the destination account are required.");
+
+    public static readonly Error SameAccount =
+        Error.Validation("Transfer.SameAccount", "The source and destination accounts must be different.");
+
+    public static readonly Error AmountMustBePositive =
+        Error.Validation("Transfer.AmountMustBePositive", "The amount must be greater than zero.");
+}
