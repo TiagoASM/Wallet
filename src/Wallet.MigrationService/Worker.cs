@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Oracle.ManagedDataAccess.Client;
 using Wallet.Ledger.Infrastructure.Persistence;
+using Wallet.Payments.Infrastructure.Persistence;
 
 namespace Wallet.MigrationService;
 
@@ -75,5 +76,9 @@ internal sealed class Worker(
 
         await LedgerSeed.EnsureSystemAccountsAsync(ledger, timeProvider.GetUtcNow(), stoppingToken);
         logger.LogInformation("Ledger system accounts ensured.");
+
+        var payments = scope.ServiceProvider.GetRequiredService<PaymentsDbContext>();
+        await payments.Database.MigrateAsync(stoppingToken);
+        logger.LogInformation("Payments migrations applied.");
     }
 }

@@ -10,6 +10,7 @@ public class EventSerializerTests
         OccurredAt = new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.Zero),
         CorrelationId = Guid.CreateVersion7(),
         TransferId = Guid.CreateVersion7(),
+        RequestedBy = "alice",
         SourceAccountId = Guid.CreateVersion7(),
         DestinationAccountId = Guid.CreateVersion7(),
         Amount = 50.1234m,

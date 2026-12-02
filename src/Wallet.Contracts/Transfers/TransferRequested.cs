@@ -8,6 +8,12 @@ public sealed record TransferRequested : IntegrationEvent
 {
     public required Guid TransferId { get; init; }
 
+    /// <summary>
+    /// The user who asked for the transfer. Ledger only reserves funds when the source account belongs to them,
+    /// because Payments cannot check account ownership itself.
+    /// </summary>
+    public required string RequestedBy { get; init; }
+
     public required Guid SourceAccountId { get; init; }
 
     public required Guid DestinationAccountId { get; init; }
