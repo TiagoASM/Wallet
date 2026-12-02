@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 using Wallet.Contracts;
+using Wallet.Contracts.Ledger;
 using Wallet.Contracts.Transfers;
 using Wallet.Fraud.Application.Abstractions;
 using Wallet.Fraud.Domain.Decisions;
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddDbContext<FraudDbContext>(options => FraudDbContextOptions.Configure(options, connectionString));
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<FraudDbContext>());
         services.AddScoped<IFraudDecisionRepository, FraudDecisionRepository>();
+        services.AddScoped<IAccountOwners, AccountOwners>();
 
         return services;
     }
@@ -63,9 +65,13 @@ public static class DependencyInjection
     public static IServiceCollection AddOutboxPublishing(this IServiceCollection services) =>
         services.AddOutboxPublisher<FraudDbContext>();
 
-    /// <summary>Reads every requested transfer from Kafka (its own consumer group, next to Ledger's). API only.</summary>
+    /// <summary>
+    /// Reads every requested transfer (its own consumer group, next to Ledger's) and the accounts Ledger opens, to
+    /// know who owns them. API only.
+    /// </summary>
     public static IServiceCollection AddEventConsumers(this IServiceCollection services) =>
         services
             .AddKafkaConsumer<FraudDbContext>("fraud")
-            .AddEventHandler<TransferRequested, TransferRequestedHandler>(Topics.TransfersRequested);
+            .AddEventHandler<TransferRequested, TransferRequestedHandler>(Topics.TransfersRequested)
+            .AddEventHandler<AccountOpened, AccountOpenedHandler>(Topics.AccountOpened);
 }

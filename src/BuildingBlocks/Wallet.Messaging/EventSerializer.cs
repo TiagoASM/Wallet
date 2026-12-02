@@ -15,7 +15,9 @@ public static class EventSerializer
         .Where(type => type is { IsAbstract: false } && type.IsSubclassOf(typeof(IntegrationEvent)))
         .ToDictionary(type => type.Name);
 
-    public static string TypeName(IntegrationEvent integrationEvent) => integrationEvent.GetType().Name;
+    public static string TypeName(IntegrationEvent integrationEvent) => TypeName(integrationEvent.GetType());
+
+    public static string TypeName(Type eventType) => eventType.Name;
 
     public static string Serialize(IntegrationEvent integrationEvent) =>
         // The runtime type is passed so the derived properties are written, not only the envelope.

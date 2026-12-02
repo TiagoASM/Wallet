@@ -78,6 +78,9 @@ internal sealed class Worker(
         await LedgerSeed.EnsureSystemAccountsAsync(ledger, timeProvider.GetUtcNow(), stoppingToken);
         logger.LogInformation("Ledger system accounts ensured.");
 
+        var accountsPublished = await LedgerSeed.PublishMissingAccountOpenedAsync(ledger, stoppingToken);
+        logger.LogInformation("Ledger accounts published to Fraud for the first time: {Count}.", accountsPublished);
+
         var payments = scope.ServiceProvider.GetRequiredService<PaymentsDbContext>();
         await payments.Database.MigrateAsync(stoppingToken);
         logger.LogInformation("Payments migrations applied.");

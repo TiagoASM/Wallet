@@ -58,6 +58,9 @@ public sealed class FraudDecision : AggregateRoot<Guid>
 
     public DateTimeOffset DecidedAt { get; }
 
+    /// <summary>Between two accounts of the requester: approved without scoring and kept out of the counters.</summary>
+    public bool IsOwnAccountTransfer => _reasons.Contains(FraudRules.OwnAccounts);
+
     public static Result<FraudDecision> Decide(
         Guid transferId,
         string requestedBy,

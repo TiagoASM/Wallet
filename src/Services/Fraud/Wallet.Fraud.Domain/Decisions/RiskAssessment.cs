@@ -3,6 +3,9 @@ namespace Wallet.Fraud.Domain.Decisions;
 /// <summary>The result of scoring a transfer: total points (at most 100), the outcome and the rules that fired.</summary>
 public sealed record RiskAssessment(int Score, FraudOutcome Outcome, IReadOnlyList<string> Reasons)
 {
+    /// <summary>A transfer between two accounts of the same user: no risk, so no rule is evaluated.</summary>
+    public static RiskAssessment OwnAccounts { get; } = new(0, FraudOutcome.Approved, [FraudRules.OwnAccounts]);
+
     /// <summary>
     /// Adds the points of every rule that fires and turns the total into an outcome. Pure and deterministic, so an
     /// ML.NET model can later be added as one more rule without changing anything else.

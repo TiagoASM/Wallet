@@ -91,6 +91,24 @@ namespace Wallet.Fraud.Infrastructure.Persistence.Migrations
                     b.ToTable("FRAUD_DECISIONS", "FRAUD");
                 });
 
+            modelBuilder.Entity("Wallet.Fraud.Infrastructure.Persistence.AccountOwnerRecord", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("RAW(16)")
+                        .HasColumnName("ACCOUNT_ID");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("VARCHAR2(100)")
+                        .HasColumnName("OWNER_ID");
+
+                    b.HasKey("AccountId");
+
+                    b.ToTable("ACCOUNT_OWNERS", "FRAUD");
+                });
+
             modelBuilder.Entity("Wallet.Messaging.Inbox.InboxMessage", b =>
                 {
                     b.Property<Guid>("EventId")

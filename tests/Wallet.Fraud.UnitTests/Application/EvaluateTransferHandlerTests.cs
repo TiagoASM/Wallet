@@ -12,6 +12,7 @@ public class EvaluateTransferHandlerTests
 
     private readonly InMemoryFraudDecisionRepository _decisions = new();
     private readonly InMemoryRiskCounters _counters = new();
+    private readonly InMemoryAccountOwners _accountOwners = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
 
     [Fact]
@@ -108,6 +109,55 @@ public class EvaluateTransferHandlerTests
     }
 
     [Fact]
+    public async Task TransferToOwnAccount_IsApprovedWithoutScoringAndKeptOutOfTheCounters()
+    {
+        _accountOwners.Owners[Destination] = "alice";
+
+        // 10,000 would be HighAmount + DailyLimit (Rejected) between two different people.
+        var decision = await Evaluate(Command(amount: 10_000m));
+
+        Assert.Equal("Approved", decision.Outcome);
+        Assert.Equal(0, decision.Score);
+        Assert.Equal([FraudRules.OwnAccounts], decision.Reasons);
+        Assert.Single(_decisions.Added);
+        Assert.Empty(_counters.Attempts);
+        Assert.Empty(_counters.Approved);
+        Assert.Empty(_counters.Beneficiaries);
+    }
+
+    [Fact]
+    public async Task TransferToOwnAccountDeliveredAgain_StillStaysOutOfTheCounters()
+    {
+        _accountOwners.Owners[Destination] = "alice";
+        var command = Command(amount: 10_000m);
+        await Evaluate(command);
+
+        await Evaluate(command);
+
+        Assert.Empty(_counters.Approved);
+        Assert.Empty(_counters.Beneficiaries);
+    }
+
+    [Fact]
+    public async Task TransferToSomeoneElsesAccount_IsScoredAsUsual()
+    {
+        _accountOwners.Owners[Destination] = "bob";
+
+        var decision = await Evaluate(Command(amount: 10_000m));
+
+        Assert.Equal("Rejected", decision.Outcome);
+        Assert.DoesNotContain(FraudRules.OwnAccounts, decision.Reasons);
+    }
+
+    [Fact]
+    public async Task TransferToAnAccountFraudHasNotHeardOf_IsScoredAsUsual()
+    {
+        var decision = await Evaluate(Command(amount: 10_000m));
+
+        Assert.Equal("Rejected", decision.Outcome);
+    }
+
+    [Fact]
     public async Task InvalidCurrency_FailsAndStoresNothing()
     {
         var result = await CreateHandler().Handle(Command(currency: "EURO"), TestContext.Current.CancellationToken);
@@ -125,7 +175,7 @@ public class EvaluateTransferHandlerTests
     }
 
     private EvaluateTransferHandler CreateHandler() =>
-        new(_decisions, _counters, _unitOfWork, FraudPolicy.Default, new FixedTimeProvider(Now));
+        new(_decisions, _counters, _accountOwners, _unitOfWork, FraudPolicy.Default, new FixedTimeProvider(Now));
 
     private static EvaluateTransferCommand Command(
         decimal amount = 100m, DateTimeOffset? requestedAt = null, string currency = "EUR") =>

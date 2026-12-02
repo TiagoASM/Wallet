@@ -8,10 +8,12 @@ namespace Wallet.Fraud.Application.Decisions.EvaluateTransfer;
 /// <summary>
 /// Reads the counters, scores the transfer, stores the decision (with its outbox event) and then updates the
 /// counters an approval affects. A transfer already decided gets its stored decision back, never a new score.
+/// A transfer to another account of the requester is approved without scoring and never touches the counters.
 /// </summary>
 public sealed class EvaluateTransferHandler(
     IFraudDecisionRepository decisions,
     IRiskCounters counters,
+    IAccountOwners accountOwners,
     IUnitOfWork unitOfWork,
     FraudPolicy policy,
     TimeProvider timeProvider) : ICommandHandler<EvaluateTransferCommand, FraudDecisionDto>
@@ -41,14 +43,12 @@ public sealed class EvaluateTransferHandler(
             return ToDto(existing);
         }
 
-        var transfersInWindow = await counters.RecordAttemptAndCountRecentAsync(
-            command.RequestedBy, command.TransferId, command.RequestedAt, policy.VelocityWindow, cancellationToken);
-        var approvedToday = await counters.GetApprovedOnAsync(command.RequestedBy, currency.Value, day, cancellationToken);
-        var isKnownBeneficiary = await counters.IsKnownBeneficiaryAsync(
-            command.RequestedBy, command.DestinationAccountId, cancellationToken);
-
-        var assessment = RiskAssessment.Evaluate(
-            new RiskSignals(command.Amount, transfersInWindow, approvedToday, !isKnownBeneficiary), policy);
+        // Only the destination is compared: Ledger refuses the hold when the source is not the requester's, so a
+        // transfer "to my own account" from someone else's account fails there whatever Fraud says.
+        var destinationOwner = await accountOwners.GetOwnerAsync(command.DestinationAccountId, cancellationToken);
+        var assessment = destinationOwner == command.RequestedBy
+            ? RiskAssessment.OwnAccounts
+            : await ScoreAsync(command, currency.Value, day, cancellationToken);
 
         var decision = FraudDecision.Decide(
             command.TransferId,
@@ -70,8 +70,21 @@ public sealed class EvaluateTransferHandler(
         return ToDto(decision.Value);
     }
 
+    private async Task<RiskAssessment> ScoreAsync(
+        EvaluateTransferCommand command, Currency currency, DateOnly day, CancellationToken cancellationToken)
+    {
+        var transfersInWindow = await counters.RecordAttemptAndCountRecentAsync(
+            command.RequestedBy, command.TransferId, command.RequestedAt, policy.VelocityWindow, cancellationToken);
+        var approvedToday = await counters.GetApprovedOnAsync(command.RequestedBy, currency, day, cancellationToken);
+        var isKnownBeneficiary = await counters.IsKnownBeneficiaryAsync(
+            command.RequestedBy, command.DestinationAccountId, cancellationToken);
+
+        return RiskAssessment.Evaluate(
+            new RiskSignals(command.Amount, transfersInWindow, approvedToday, !isKnownBeneficiary), policy);
+    }
+
     private Task RecordIfApprovedAsync(FraudDecision decision, DateOnly day, CancellationToken cancellationToken) =>
-        decision.Outcome == FraudOutcome.Approved
+        decision.Outcome == FraudOutcome.Approved && !decision.IsOwnAccountTransfer
             ? counters.RecordApprovedAsync(
                 decision.RequestedBy, decision.TransferId, decision.DestinationAccountId, decision.Amount, day, cancellationToken)
             : Task.CompletedTask;

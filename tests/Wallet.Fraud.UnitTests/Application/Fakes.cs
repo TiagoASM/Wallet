@@ -53,6 +53,16 @@ internal sealed class InMemoryFraudDecisionRepository : IFraudDecisionRepository
     public void Add(FraudDecision decision) => Added.Add(decision);
 }
 
+internal sealed class InMemoryAccountOwners : IAccountOwners
+{
+    public Dictionary<Guid, string> Owners { get; } = [];
+
+    public Task<string?> GetOwnerAsync(Guid accountId, CancellationToken cancellationToken) =>
+        Task.FromResult(Owners.TryGetValue(accountId, out var owner) ? owner : null);
+
+    public void Add(Guid accountId, string ownerId) => Owners.Add(accountId, ownerId);
+}
+
 internal sealed class FakeUnitOfWork : IUnitOfWork
 {
     public int SaveCount { get; private set; }

@@ -63,7 +63,7 @@ public sealed class Account : AggregateRoot<AccountId>
         }
 
         var account = new Account(AccountId.New(), type, ownerId, currency, now);
-        account.Raise(new AccountOpened(account.Id, type, ownerId, currency));
+        account.Raise(new AccountOpened(account.Id, type, ownerId, currency, now));
 
         return account;
     }
