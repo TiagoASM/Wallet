@@ -285,7 +285,7 @@ The Oracle password (`Parameters:oracle-password`) is generated on the first run
 
 ## 7. Current status
 
-Last updated: 2026-12-02. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 108 and Angular 79, all green. Branches `feat/web-idempotency` (slice 3) and `feat/payments-transfers` (slice 4, stacked on it) are not merged yet: slice 3 waits for the user's manual test.
+Last updated: 2026-12-02. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 110 and Angular 79, all green. Branches `feat/web-idempotency` (slice 3) and `feat/payments-transfers` (slice 4, stacked on it) are not merged yet: slice 3 waits for the user's manual test.
 
 ### 7.1 Next session starts here
 
@@ -357,6 +357,11 @@ Not created yet: `Wallet.Gateway`, Fraud, Cards, Notifications.
 
 - Before changing code, read the relevant sections of this file and the existing code in the same layer to follow the pattern.
 - After each change: `dotnet build` and `dotnet test` (and `ng test` when touching the frontend). Never mark a task as done with a failing build or failing tests.
+- Before marking any task as done:
+  1. Run `dotnet build` and confirm 0 errors.
+  2. Run `dotnet test` and confirm all tests pass.
+  3. Show the actual results (number of tests passed/failed), don't just say "it passed".
+  4. If anything fails, fix it and repeat. Don't hand over work with failures.
 - New domain logic comes with unit tests; cross-service flows come with integration tests (Testcontainers).
 - Ask for confirmation before: adding new NuGet/npm packages, creating a new service, changing already-published event contracts or changing the schema of an existing table.
 - Never put secrets, connection strings or passwords in versioned files.
