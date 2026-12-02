@@ -289,7 +289,7 @@ The Oracle password (`Parameters:oracle-password`) is generated on the first run
 
 ## 7. Current status
 
-Last updated: 2026-12-02. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 110 and Angular 79, all green. Branches `feat/web-idempotency` (slice 3) and `feat/payments-transfers` (slice 4, stacked on it) are not merged yet: slice 3 waits for the user's manual test.
+Last updated: 2026-12-02. Everything below is merged into `main` and pushed to https://github.com/TiagoASM/Wallet (public). Tests: .NET 119 and Angular 79, all green. Branches `feat/web-idempotency` (slice 3) and `feat/payments-transfers` (slice 4, stacked on it) are not merged yet: slice 3 waits for the user's manual test.
 
 ### 7.1 Next session starts here
 
