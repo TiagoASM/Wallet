@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers" />
+    <PackageReference Include="Confluent.Kafka" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- Every API has a top-level Program class with the same name, so each reference gets an alias to tell them apart. -->
+  <ItemGroup>
+    <ProjectReference Include="../../src/Services/Ledger/Wallet.Ledger.Api/Wallet.Ledger.Api.csproj" Aliases="LedgerApi" />
+    <ProjectReference Include="../../src/Services/Payments/Wallet.Payments.Api/Wallet.Payments.Api.csproj" Aliases="PaymentsApi" />
+    <ProjectReference Include="../../src/Services/Fraud/Wallet.Fraud.Api/Wallet.Fraud.Api.csproj" Aliases="FraudApi" />
+    <ProjectReference Include="../../src/Services/Ledger/Wallet.Ledger.Infrastructure/Wallet.Ledger.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/Services/Payments/Wallet.Payments.Infrastructure/Wallet.Payments.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/Services/Fraud/Wallet.Fraud.Infrastructure/Wallet.Fraud.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <!-- The same script the Oracle container runs in aspire run: creates the LEDGER, PAYMENTS and FRAUD schemas. -->
+  <ItemGroup>
+    <None Include="../../db/startup/01_schemas.sql" Link="db/01_schemas.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
