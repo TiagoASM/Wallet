@@ -155,8 +155,22 @@ public sealed class Transfer : AggregateRoot<TransferId>
 
         Status = to;
         UpdatedAt = now;
+
+        if (to == TransferStatus.Settled)
+        {
+            Raise(new TransferCompleted(Id, RequestedBy, SourceAccountId, DestinationAccountId, Amount, now));
+        }
+        else
+        {
+            RaiseFailed(TransferErrors.FraudRejected.Code, TransferErrors.FraudRejected.Description, now);
+        }
+
         return Result.Success();
     }
+
+    private void RaiseFailed(string reason, string description, DateTimeOffset now) =>
+        Raise(new TransferFailed(
+            Id, RequestedBy, SourceAccountId, DestinationAccountId, Amount, Status, reason, description, now));
 
     private void ActOnFraudOutcome(DateTimeOffset now)
     {
@@ -201,6 +215,7 @@ public sealed class Transfer : AggregateRoot<TransferId>
         FailureReason = reason;
         FailureDescription = description;
         UpdatedAt = now;
+        RaiseFailed(reason, description, now);
         return Result.Success();
     }
 }

@@ -90,6 +90,7 @@ public class TransferFraudDecisionTests
     {
         var transfer = NewTransfer();
         transfer.Fail("Account.InsufficientFunds", "Not enough money.", Now);
+        transfer.ClearDomainEvents();
 
         var result = transfer.RecordFraudDecision(FraudOutcome.Rejected, 100, Now);
 
@@ -115,27 +116,39 @@ public class TransferFraudDecisionTests
     }
 
     [Fact]
-    public void ApprovedTransfer_EndsSettled()
+    public void ApprovedTransfer_EndsSettledAndAnnouncesItOnce()
     {
         var transfer = NewTransfer();
         transfer.MarkFundsReserved(Now);
         transfer.RecordFraudDecision(FraudOutcome.Approved, 0, Now);
+        transfer.ClearDomainEvents();
 
         Assert.True(transfer.MarkSettled(Now).IsSuccess);
         Assert.True(transfer.MarkSettled(Now).IsSuccess);
         Assert.Equal(TransferStatus.Settled, transfer.Status);
+
+        var completed = Assert.IsType<TransferCompleted>(Assert.Single(transfer.DomainEvents));
+        Assert.Equal(transfer.Id, completed.TransferId);
+        Assert.Equal("alice", completed.RequestedBy);
+        Assert.Equal(transfer.DestinationAccountId, completed.DestinationAccountId);
+        Assert.Equal(transfer.Amount, completed.Amount);
     }
 
     [Fact]
-    public void RejectedTransfer_EndsReleased()
+    public void RejectedTransfer_EndsReleasedAndAnnouncesTheFailureOnce()
     {
         var transfer = NewTransfer();
         transfer.MarkFundsReserved(Now);
         transfer.RecordFraudDecision(FraudOutcome.Rejected, 100, Now);
+        transfer.ClearDomainEvents();
 
         Assert.True(transfer.MarkReleased(Now).IsSuccess);
         Assert.True(transfer.MarkReleased(Now).IsSuccess);
         Assert.Equal(TransferStatus.Released, transfer.Status);
+
+        var failed = Assert.IsType<TransferFailed>(Assert.Single(transfer.DomainEvents));
+        Assert.Equal(TransferStatus.Released, failed.Status);
+        Assert.Equal(TransferErrors.FraudRejected.Code, failed.Reason);
     }
 
     [Fact]
@@ -148,6 +161,7 @@ public class TransferFraudDecisionTests
         Assert.Equal(TransferErrors.InvalidStatusTransition, transfer.MarkSettled(Now).Error);
         Assert.Equal(TransferErrors.InvalidStatusTransition, transfer.MarkReleased(Now).Error);
         Assert.Equal(TransferStatus.FraudReview, transfer.Status);
+        Assert.Empty(transfer.DomainEvents);
     }
 
     [Fact]

@@ -28,6 +28,29 @@ public class EventSerializerTests
     }
 
     [Fact]
+    public void RoundTrip_TransferFailed_KeepsEveryField()
+    {
+        var failed = new TransferFailed
+        {
+            OccurredAt = Event.OccurredAt,
+            CorrelationId = Event.TransferId,
+            TransferId = Event.TransferId,
+            RequestedBy = "alice",
+            SourceAccountId = Event.SourceAccountId,
+            DestinationAccountId = Event.DestinationAccountId,
+            Amount = 50.1234m,
+            Currency = "EUR",
+            Status = "Released",
+            Reason = "Transfer.FraudRejected",
+            Description = "Blocked.",
+        };
+
+        var restored = EventSerializer.Deserialize("TransferFailed", EventSerializer.Serialize(failed));
+
+        Assert.Equal(failed, restored);
+    }
+
+    [Fact]
     public void Serialize_WritesEnvelopeAndEventFieldsInCamelCase()
     {
         using var document = JsonDocument.Parse(EventSerializer.Serialize(Event));

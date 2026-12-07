@@ -55,6 +55,39 @@ internal static class PaymentsOutboxMapper
                 SourceAccountId = release.SourceAccountId,
             }),
 
+        DomainEvents.TransferCompleted completed => OutboxMessage.From(
+            Topics.TransfersCompleted,
+            completed.SourceAccountId.ToString(),
+            new IntegrationEvents.TransferCompleted
+            {
+                OccurredAt = completed.OccurredAt,
+                CorrelationId = completed.TransferId.Value,
+                TransferId = completed.TransferId.Value,
+                RequestedBy = completed.RequestedBy,
+                SourceAccountId = completed.SourceAccountId,
+                DestinationAccountId = completed.DestinationAccountId,
+                Amount = completed.Amount.Amount,
+                Currency = completed.Amount.Currency.Code,
+            }),
+
+        DomainEvents.TransferFailed failed => OutboxMessage.From(
+            Topics.TransfersFailed,
+            failed.SourceAccountId.ToString(),
+            new IntegrationEvents.TransferFailed
+            {
+                OccurredAt = failed.OccurredAt,
+                CorrelationId = failed.TransferId.Value,
+                TransferId = failed.TransferId.Value,
+                RequestedBy = failed.RequestedBy,
+                SourceAccountId = failed.SourceAccountId,
+                DestinationAccountId = failed.DestinationAccountId,
+                Amount = failed.Amount.Amount,
+                Currency = failed.Amount.Currency.Code,
+                Status = failed.Status.ToString(),
+                Reason = failed.Reason,
+                Description = failed.Description,
+            }),
+
         _ => null,
     };
 }

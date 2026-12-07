@@ -115,10 +115,18 @@ public class TransferTests
         Assert.Equal(TransferStatus.Failed, transfer.Status);
         Assert.Equal("Account.InsufficientFunds", transfer.FailureReason);
         Assert.Equal("Not enough money.", transfer.FailureDescription);
+
+        var failed = Assert.Single(transfer.DomainEvents.OfType<TransferFailed>());
+        Assert.Equal(TransferStatus.Failed, failed.Status);
+        Assert.Equal("Account.InsufficientFunds", failed.Reason);
+        Assert.Equal("Not enough money.", failed.Description);
+        Assert.Equal("alice", failed.RequestedBy);
+        Assert.Equal(Source, failed.SourceAccountId);
+        Assert.Equal(Eur(25m), failed.Amount);
     }
 
     [Fact]
-    public void Fail_Twice_IsHarmless()
+    public void Fail_Twice_IsHarmlessAndAnnouncedOnce()
     {
         var transfer = PendingTransfer();
         transfer.Fail("Account.InsufficientFunds", "Not enough money.", Now);
@@ -126,6 +134,7 @@ public class TransferTests
         var result = transfer.Fail("Account.InsufficientFunds", "Not enough money.", Now);
 
         Assert.True(result.IsSuccess);
+        Assert.Single(transfer.DomainEvents.OfType<TransferFailed>());
     }
 
     [Fact]

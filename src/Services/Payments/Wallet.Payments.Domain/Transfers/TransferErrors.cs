@@ -25,6 +25,10 @@ public static class TransferErrors
     public static readonly Error FraudAlreadyDecided =
         Error.Conflict("Transfer.FraudAlreadyDecided", "Fraud already gave a different decision for this transfer.");
 
+    /// <summary>Not returned by any method: the reason a Released transfer reports to the user.</summary>
+    public static readonly Error FraudRejected =
+        Error.Failure("Transfer.FraudRejected", "The transfer was blocked by the fraud check. No money was moved.");
+
     public static readonly Error FailureReasonRequired =
         Error.Validation("Transfer.FailureReasonRequired", "A failed transfer must say why it failed.");
 }
